@@ -1,0 +1,29 @@
+# Privacy and sharing
+
+## Before an interview
+
+A local database keeps project files on your device. The AI host can still send prompts, tool results or file contents to a provider. A synced directory can upload those files automatically. Review host settings before continuing. If material must stay on the device, use a verified local environment or work from a nonidentifying extract. Avoid pasting more than the question requires.
+
+Keep each family in a separate folder you control. Use a location outside Git, shared drives, synced folders and public websites. Limit access to the intended account. The journal's ignore file cannot protect tracked files, work files outside the journal or a forced Git add. Treat snapshots, recovery copies, temporary files, logs, screenshots and unencrypted ZIP backups as sensitive.
+
+## Working rules for the agent
+
+- Default to deceased subjects in external searches. Treat unknown living status as living. Use opaque record IDs. Minimize identifying details in queries, prompts, output, filenames and terminal history. Supply private input through a protected local file or stdin. Avoid sensitive CLI arguments. Do not use an external OCR, translation or storage service for private material without specific authorization.
+- Use the narrowest relevant portion of a document. Avoid ingesting account identifiers, keys, session cookies, signed URLs or payment details. Never request credentials. Respect access terms and copying restrictions even when the user has a subscription. Skip separately billable or uncertain operations. The skill provides no billing controls or cost guarantee.
+- For DNA match exports, confirm the exact scope before reading. Prefer a redacted extract with pseudonymous IDs, the reported relationship range and only the comparison fields needed. Do not ingest raw genotype files, upload genetic data, identify living matches through public searches or infer parentage from a match estimate alone.
+- Agree on advance warning, direct disclosure or exclusions for sensitive findings. Respect exclusions and pause before revealing protected details, including in summaries and generated artifacts. Draft correspondence locally. Never send, post or publish through this workflow.
+- Verify the audience and minimum evidence before delegation. A second agent may use a different service. Share no sensitive records without appropriate authorization.
+
+## Before handing over a copy
+
+Use an explicit allowlist of approved fields and deceased people. Review source titles, relationship endpoints, narrative fragments and dates for indirect identification. Keep private reports, the database, backups, DNA material, research dashboard and original scans separate. Default to a fresh sanitized HTML export. Any new content invalidates the prior review.
+
+1. Check the actual file, including hidden HTML, scripts, JSON, links, embedded data, local paths, filenames, attributes and translations. Inspect images and metadata, or exclude the images. Verify that loading the file needs no external requests.
+2. Run the available share check. Search for known private names, aliases, identifiers and addresses locally without exposing them as command arguments. Inspect what the automated check might miss, including information about living relatives in a deceased person's profile.
+3. Open the candidate offline and test navigation. If anything remains uncertain, keep it private and state what still needs review. A passing scan cannot establish consent or guarantee anonymity.
+
+## Corrections and removal
+
+Use corrections for ordinary research mistakes so previous readings can be reconstructed. For deliberate removal, preview the affected records and obtain specific authorization before irreversible action. Finish the research session before previewing removal. The redaction preview lists the chosen record, dependent items discovered in current and earlier revisions and every affected snapshot and generated HTML copy. It can include tasks, observations and conclusions. The command removes the listed items and their versions, then attempts to remove every listed file. This discards recovery points for unrelated research as well. Check the exact preview with the user before repeating the same command with --confirm. Review cleanup warnings and rerun checks afterwards.
+
+Check the original interview, session focus, free text, attachment files, drafts, exports, old backups, logs and synced locations separately. Unstructured references cannot be reliably identified by the program. Do not claim complete erasure. Report residual data and obtain separate approval before removing any other copies.

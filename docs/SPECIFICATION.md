@@ -1,14 +1,14 @@
 # Genealogy research skill
 
-**Decision record 0.1 · 27 December 2026 · Draft for confirmation**
+**Decision record 0.2 · 27 December 2026 · Implementation authorized under Q81**
 
 Denis Vitchevsky, creator and maintainer. This document records intended behavior. It makes no claim that the existing prototype implements it. Preserve decision numbers across revisions. Record changes, reasons and affected tests in the same commit.
 
-## Decisions awaiting confirmation
+## Scope and naming
 
-- **Q73** — Keep the agent as the conversational interface. Use a self-contained skill, Python utilities and locally generated outputs. No hosted backend, separate app, account or daemon required. Recommended by the architecture discussion and consistent with Q74 and Q80. The last round repeated Q72.
-- **Q77** — Get Roots is a proposed name. [Apple’s listing](https://apps.apple.com/id/app/roots-screen-time-control/id6446800962) credits Get Roots, Inc. for an unrelated app. Naming research is preliminary. Keep the descriptive working name pending a decision.
-- **Q45** — Portable project transfer was provisionally accepted when Q44 appeared twice. Confirm with the overall specification.
+- **Q73** — Keep the agent as the conversational interface. Use a self-contained skill, Python utilities and locally generated outputs. No hosted backend, separate app, account or daemon required. Explicitly confirmed.
+- **Q77** — Past Simple (past-simple) is the current working name. Pastport overlaps with Family PastPort. Get Roots was an earlier candidate. [Apple’s listing](https://apps.apple.com/id/app/roots-screen-time-control/id6446800962) credits Get Roots, Inc. for an unrelated app. Naming research is preliminary. Confirm final branding before publication.
+- **Q45** — Portable project transfer was provisionally accepted when Q44 appeared twice. Included in the approved overall specification.
 
 ## Research contract
 
@@ -32,7 +32,7 @@ Denis Vitchevsky, creator and maintainer. This document records intended behavio
 
 - **Q19–Q21** — Keep projects local, excluded from Git by default, with no automatic external sync. Explain what the host AI can receive. Minimize queries and offer data minimization. Protect living people, omit their identifying details from external searches by default and anonymize shared exports unless explicitly authorized.
 - **Q22, Q39** — Offer Guided, Independent (default) and Persistent operation. Recommend Astra persistent mode for challenging, verifiable work when supported. Detect availability and activation where possible. Never claim persistence from a user request alone. Prioritize leads, checkpoint batches, recover after interruptions, reassess stalled searches, pivot within scope and summarize outcomes. Stop at goal, deadline, withdrawal or exhaustion of authorized routes.
-- **Q24** — Correspondence and translated requests are drafts only. No sending capability. Track user-reported replies. This supersedes the earlier proposal to allow authorized sending.
+- **Q24** — Correspondence and translated requests are drafts only. No sending capability. Place a sender-facing reminder above every archive draft about workload, checking available holdings, limiting requests to genuine needs, respecting response times and avoiding duplicates. Keep it outside the letter. Track user-reported replies. This supersedes the earlier proposal to allow authorized sending.
 - **Q25** — Offer direct disclosure, prior warning or topic exclusions for unexpected sensitive discoveries. Respect scope without changing evidence.
 - **Q26, Q27** — When available and authorized, coordinate parallel workers on distinct tasks, deduplicate work and reconcile results. Independently verify consequential discoveries. Use a separate verification pass when an independent reviewer is unavailable and disclose the limitation.
 - **Q28** — Audit shareable exports for living people, identifiers, hidden data, images, metadata, links and local paths. Flag unresolved risks before sharing. Private backups remain private.
@@ -85,4 +85,8 @@ Denis Vitchevsky, creator and maintainer. This document records intended behavio
 6. Cross-platform testing, independent reviews and fixes.
 7. Documentation, identity and local release preparation.
 
-Approval of this draft authorizes implementation only. Publication remains a separate decision.
+**Q81** — Implementation through all milestones approved. Publication remains a separate decision.
+
+### Retrieval preference · 27 December 2026
+
+Prefer permitted local reuse, structured queries and direct downloads with local filtering over repeated browser interaction. Preserve original-source verification and respect authentication boundaries. Record effective routes.

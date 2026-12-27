@@ -1,0 +1,4 @@
+interface:
+  display_name: "Past Simple"
+  short_description: "Genealogy research for AI agents"
+  default_prompt: "Use $past-simple to start or resume my family project and find the most useful next record."

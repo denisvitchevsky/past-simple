@@ -1,0 +1,73 @@
+# Using Past Simple
+
+## Five-minute start
+
+You can do this in conversation. Ask a trusted agent with file access to inspect the distribution, install the complete skill folder in its local skills directory and follow SKILL.md. If your agent already has the folder, tell it where to read that file. Give it a private, separate workspace for the family. Start a second family in a different workspace.
+
+> Use past-simple here. Start with my grandfather’s birthplace. I can describe the village but I don’t know its modern name. Work only from my recollections for now.
+
+You can give approximate answers, skip questions and correct earlier statements. Initials are fine. The agent should summarize the research question, family sketch and privacy choices, then wait for confirmation. Review the initial tree. If two people were confused, describe the difference in your own words.
+
+> That address came from my aunt. She was unsure of the year. Keep her exact wording and show the competing dates separately.
+
+> Resume the last search. Which pages did we actually read, and what record would help distinguish the two candidates?
+
+> Audit the link to my great-grandmother. Show the strongest source, any conflicting readings and what would change your conclusion.
+
+A direct question can be answered without creating a journal. For archival research the agent needs access to the selected sources. Many hosts can read private files remotely. Read [privacy choices](PRIVACY.md) before supplying documents. A project saved on disk is idle until an agent works on it.
+
+## Manual installation
+
+Extract a trusted copy into a folder named `past-simple` containing `SKILL.md`, `scripts`, `references`, `assets` and the included notices and guides. Keep the tree intact. Use the host’s documented skills directory or pass the absolute path to SKILL.md directly. For Codex an example user-level location is `~/.agents/skills/past-simple/`. If the host has not discovered it, reopen the session or refer to the file directly. See [host notes](../references/hosts.md). The genealogy interview is included. No separate grill-me installation is needed.
+
+The core uses Python 3.9 or newer with SQLite. Prefer a currently maintained Python release. If absent, ask the agent to use an authorized package manager or install Python from [python.org](https://www.python.org/downloads/). Verify the selected interpreter can import sqlite3. No pip installation is needed for the core. Optional tools for OCR, PDF extraction or browser rendering can be installed when the task calls for them and the host permits it. Detecting a program on the system does not mean the agent has used it.
+
+From the new private project directory, run the following, substituting the real skill location. These commands prepare the workspace. They do not start research.
+
+**macOS or Linux**
+
+```sh
+python3 -c "import sqlite3, sys; print(sys.version, sqlite3.sqlite_version)"
+python3 "/path/to/past-simple/scripts/preflight.py" --install
+python3 "/path/to/past-simple/scripts/work.py" --help
+```
+
+**Windows PowerShell**
+
+```powershell
+py -3 -c "import sqlite3, sys; print(sys.version, sqlite3.sqlite_version)"
+py -3 "C:\Tools\past-simple\scripts\preflight.py" --install
+py -3 "C:\Tools\past-simple\scripts\work.py" --help
+```
+
+The preflight creates `genealogy-journal/` in the current directory. It reports INTERVIEW or RESUME. Hand control back to the agent to follow [intake](../references/intake.md) or [the journal guide](../references/journal.md). If local execution is unavailable, keep a private draft of answers and ask for a research plan. No database or interactive reference exists until setup succeeds.
+
+## Exploring the results
+
+Ask the agent to regenerate the HTML after updating the project. Open `genealogy-journal/reference.html` locally in a modern browser. Keep the private file with its Research folder for linked documents. Use the family view for relatives and evidence, and the research dashboard for unfinished work. Ask for a separate sanitized sharing candidate before distributing any result.
+
+The viewer offers English, Russian and Hebrew interfaces. Record translations must be supplied separately. Preserve original spellings and reading uncertainty. Maps and historical context are opt-in and require relevant data. A location in an old record may have a different modern name. Ask which date and place the agent used. A link in a source can require online access.
+
+## Backup and recovery
+
+Use [exchange procedures](EXCHANGE.md) for portable backups, restore and format limits. In this section each command fragment follows the quoted absolute path to scripts/work.py with the appropriate Python launcher. Use project-relative file names. Stop other writers first. Use trusted backups from the same project.
+
+- **Routine backup.** Use `backup before-update.zip` with a fresh filename and verify a restore in a new folder. For example, run `restore before-update.zip trial` to create a new trial/ folder with its own genealogy-journal/. Verify the restored project from inside trial/ using check and status. Keep the ZIP private. It contains the database, intake and managed Research files. Preserve originals stored elsewhere separately. Keep at least one verified copy outside the working folder.
+- **Before changing the database.** Use `snapshot` and keep the returned location. Snapshots contain only SQLite data. They cannot recover the interview or scanned documents.
+- **Interrupted work.** Use `status` and inspect open tasks before retrying a command. When the database passes `check`, rebuild derived files with `refresh` and regenerate the HTML. Never infer that a transaction failed from garbled terminal output.
+- **Missing or changed interview.** Preserve the current files. Restore the agreed INTAKE.md from a matching backup, or reconstruct and reconfirm the scope with the user before any new research. Do not authorize work from a blank draft.
+- **Damaged database.** Stop all workers. Preserve a complete copy of the folder including any SQLite sidecars. Prefer a verified full backup restored separately. For database-only recovery, identify the newest valid snapshot in this project’s genealogy-journal/snapshots/ directory and work in an isolated copy. Run `recover FILE` with the snapshot path. Check `check` and `status`, reconcile newer changes and outstanding work, then regenerate the outputs. Retain the original until the result has been verified. Never delete database sidecars to force a restore.
+- **Moving or updating.** Update the skill only on request. Review the changelog and schema versions, make a verified backup, stage the new skill separately and test an isolated restore first. Follow release-specific migration instructions. Compare record counts, source links, the interview, open leads and a generated HTML file. If unsupported, keep the matching older release. A legacy JSON journal requires a reviewed import into a new project. Do not initialize over it.
+
+## Troubleshooting
+
+| Symptom | Action |
+| --- | --- |
+| Skill missing | Check for a nested ZIP folder and locate SKILL.md directly. Ensure its sibling folders were extracted. |
+| Wrong project or missing journal | Verify the current directory before setup. Run from the family folder, outside the skill and the journal itself. |
+| Python missing or wrong version | Check the interpreter path and version. Try the system's Python 3 launcher or install a supported interpreter. |
+| Access denied or linked path rejected | Use a private, writable local directory with real files. Check host workspace permissions. |
+| OCR or search unavailable | Use authorized manual transcription or supplied extracts. Save the limitation with the lead. |
+| Browser opens a blank tree | Check whether people exist, the viewer is current and local JavaScript is enabled. A public copy excludes unapproved people. |
+| Source link unavailable | Verify its recorded locator, access conditions and relative Research path. Keep unavailable pages recorded as gaps. |
+| Archive unavailable through subscription | Follow the provider’s rules. Ask for an authorized extract if needed. Never share login details. |
