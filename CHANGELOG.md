@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.16 · 28 December 2026
+
+Add Claude Code setup and recovery, an offline workspace check and guidance for hosted environments. Validate the packaged skill with Claude Code in CI and check the bundled grill-me attribution. Existing journals need no migration.
+
 ## 0.1.0-rc.15 · 27 December 2026
 
 Separate a retired search strategy from an exhausted question. Require a cited six-part assessment, including a nickname check for name searches, and a reopening condition. Checklists appear in the private Research view. Existing schema 2 journals need no migration. Reopen and assess legacy exhausted leads before relying on them. Plain review no longer resets the inconclusive streak. Upgrade all workers before continuing a project.

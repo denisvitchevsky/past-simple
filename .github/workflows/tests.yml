@@ -25,3 +25,19 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - if: runner.os == 'Linux'
         run: VIEWER_CHROME="$(command -v google-chrome)" python -m unittest discover -s tests -p test_viewer.py
+  claude:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate the packaged skill with Claude Code
+        run: |
+          skills="$RUNNER_TEMP/.claude/skills"
+          mkdir -p "$skills"
+          git archive --format=zip --prefix=past-simple/ HEAD -o "$RUNNER_TEMP/skill.zip"
+          unzip -q "$RUNNER_TEMP/skill.zip" -d "$skills"
+          test -s "$skills/past-simple/SKILL.md"
+          python3 "$skills/past-simple/tests/test_claude.py"
+          npx --yes --package=@anthropic-ai/claude-code@2.1.358 claude plugin validate "$skills"

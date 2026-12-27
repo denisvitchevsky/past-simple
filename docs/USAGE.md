@@ -26,6 +26,14 @@ Ask the agent to use the [research card](../references/resume.md). For example, 
 
 Extract a trusted copy into a folder named `past-simple` containing `SKILL.md`, `scripts`, `references`, `assets` and the included notices and guides. Keep the tree intact. Use the host’s documented skills directory or pass the absolute path to SKILL.md directly. For Codex an example user-level location is `~/.agents/skills/past-simple/`. If the host has not discovered it, reopen the session or refer to the file directly. See [host notes](../references/hosts.md). The genealogy interview is included. No separate grill-me installation is needed.
 
+For [Claude Code](../references/hosts.md#claude), verify `~/.claude/skills/past-simple/SKILL.md` exists. From your private project folder you can test Python, SQLite writes and hard links before creating a journal.
+
+```sh
+python3 "$HOME/.claude/skills/past-simple/scripts/preflight.py" --check-host --host claude-code
+```
+
+This removes its temporary files and makes no network requests. Verify storage durability and privacy separately. Launch `/past-simple` in Claude Code when ready.
+
 The core uses Python 3.9 or newer with SQLite. Prefer a currently maintained Python release. If absent, ask the agent to use an authorized package manager or install Python from [python.org](https://www.python.org/downloads/). Verify the selected interpreter can import sqlite3. No pip installation is needed for the core. Optional tools for OCR, PDF extraction or browser rendering can be installed when the task calls for them and the host permits it. Detecting a program on the system does not mean the agent has used it.
 
 From the new private project directory, run the following, substituting the real skill location. These commands prepare the workspace. They do not start research.

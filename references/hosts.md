@@ -5,12 +5,22 @@ Capabilities vary by installation, model, account and project policy. Check the 
 | Host | How to work |
 | --- | --- |
 | Codex | Use the discovered past-simple skill, or read its SKILL.md directly. Invoke scripts from the family workspace. Check the active mode and any explicit deadline before recommending a longer run. |
-| Claude Code | Use local skill discovery if available or supply the path to SKILL.md. Keep sensitive work in the intended workspace. Use the host’s permission prompts and existing file tools. |
+| Claude Code | Run `/past-simple` in the private project. See [Claude](#claude). Keep sensitive work in the intended workspace. Use the host’s permission prompts and existing file tools. |
 | Gemini CLI | If skill discovery is available, check the installed skill name. Otherwise ask the host to read the local entry point. Check shell and search access independently. |
 | Cursor | Use an agent with the private project open. Reference the local SKILL.md and avoid putting private material in a shared code workspace or index. |
 | Other hosts | Provide the entry point and allow the agent to read referenced files on demand. Without local execution, offer an interview and research plan only. |
 
 These are operating instructions, not a compatibility matrix. Do not claim a host was tested unless there is release evidence. Consult current host documentation before suggesting unfamiliar configuration steps.
+
+## Claude
+
+**Claude Code on your computer.** Install the complete folder at `~/.claude/skills/past-simple/`. Open Claude Code in the private family folder and type `/past-simple`. If missing, check for a nested folder, restart and check [skill discovery](https://code.claude.com/docs/en/skills). Keep ordinary permission prompts. The agent needs to read the skill and run Python in the project. Grant only the access needed for the current step.
+
+**Long searches.** Agree on scope, checkpoints and a stopping condition. After each bounded lookup save progress to the journal. After interruption, open the same folder and use `/past-simple Resume my project` in a new session or [resume a conversation](https://code.claude.com/docs/en/cli-reference) with `claude --resume`. Always run the journal resume command before continuing. Reconcile open tickets and check the deadline. A saved conversation does not keep research running.
+
+**Cowork and Claude.ai.** Check the [custom skill upload instructions](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) and workspace policy. Local Claude Code installation alone does not enable a hosted skill. Verify file access, Python, durable storage and export before using personal data. Use `--check-host --host cowork` or `--check-host --host claude-ai` in a dedicated folder if execution is available.
+
+**Claude API.** [Code execution limits](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) restrict network access and package installation. Use `--host claude-api` for that sandbox. Use only approved supplied sources there. A client providing separate tools must check permissions independently. If storage is temporary or unknown, keep the interview in chat and transfer an approved summary to a private durable project before setup.
 
 ## Research pace
 

@@ -7,7 +7,35 @@ from pathlib import Path
 
 if sys.version_info < (3, 9):
     sys.exit('Choose Python 3.9 or newer.')
-from store import Journal, atomic, init, require, safe, sqlite3
+import tempfile
+try:
+    import sqlite3
+except ImportError:
+    sys.exit('Choose a Python build with SQLite support.')
+from store import Journal, atomic, init, require, safe
+
+
+def host_check(host, cwd, probe):
+    if host == 'auto':
+        host = 'claude-code' if os.getenv('CLAUDECODE') == '1' else 'generic'
+    print('Host', host, '| Python', sys.version.split()[0], '| SQLite', sqlite3.sqlite_version)
+    print('Network', 'unavailable in API code execution' if host == 'claude-api'
+          else 'untested. Check permission and tool availability after launch.')
+    if host in ('claude-api', 'claude-ai', 'cowork'):
+        print('Verify private durable storage before adding records. Session files may expire.')
+    if probe:
+        with tempfile.TemporaryDirectory(dir=cwd) as tmp:
+            path = Path(tmp)/'test.db'
+            db = sqlite3.connect(path)
+            try:
+                db.execute('CREATE TABLE probe (n INTEGER)')
+                db.execute('INSERT INTO probe VALUES (1)')
+                db.commit()
+            finally:
+                db.close()
+            os.link(path, path.with_suffix('.link'))
+        print('Workspace passed temporary SQLite write and hard link checks.')
+
 
 DRAFT = """# Draft
 
@@ -29,18 +57,24 @@ DRAFT = """# Draft
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--install',action='store_true',help='Prepare local journal and bundled interview')
+    parser.add_argument('--host', choices=('auto','generic','claude-code','claude-ai','cowork','claude-api'), default='auto')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check-host', action='store_true', help='Test workspace support without opening a journal')
+    mode.add_argument('--install',action='store_true',help='Prepare local journal and bundled interview')
     args = parser.parse_args()
     base = Path(__file__).resolve().parents[1]
     cwd = Path.cwd().resolve()
     require(cwd != Path.home() and cwd != base and base not in cwd.parents, 'Choose a dedicated private project outside the skill.')
     if any((p/'.git').exists() for p in (cwd,*cwd.parents)):
         print('Git workspace detected. Prefer a private folder outside Git. Check tracked files and backup locations.')
+    host_check(args.host, cwd, args.check_host)
+    if args.check_host:
+        return
     root = safe(cwd,'genealogy-journal')
     if root.exists() and (root/'SEARCH_HISTORY.json').exists() and not (root/'research.sqlite3').exists():
         sys.exit('Legacy project detected. Keep it intact. Use a separate project and reviewed import.')
     interview = base/'references/intake.md'
-    require(interview.is_file() and (base/'assets/grill-me/LICENSE').is_file(), 'Incomplete distribution. Reinstall the skill.')
+    require(interview.is_file() and all((base/'assets/grill-me'/name).is_file() for name in ('LICENSE','interview.md')), 'Incomplete distribution. Reinstall the skill.')
     print('Bundled interview', interview)
     from exchange import _browser
     local={name:bool(shutil.which(name)) for name in ('tesseract','pdftotext')}
