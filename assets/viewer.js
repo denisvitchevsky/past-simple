@@ -1,6 +1,8 @@
 "use strict";
 (() => {
 const dict = {
+  sibling:["Sibling","Брат или сестра","אח או אחות"],relative:["Relative","Родственник","קרוב משפחה"],
+  grandparent:["Grandparent","Бабушка или дедушка","סב או סבתא"],grandchild:["Grandchild","Внук или внучка","נכד או נכדה"],
   from:["Path from","Путь от","מסלול מאת"],noPath:["No known path","Связь не найдена","אין מסלול ידוע"],
   pin:["Start here","Начать здесь","התחלה כאן"],more:["Show more","Показать ещё","הצגת עוד"],
   printScope:["Print selection","Объём печати","בחירת הדפסה"],full:["All profiles","Все профили","כל הפרופילים"],
@@ -36,7 +38,7 @@ const dict = {
   proposed:["Open questions & memories","Гипотезы и воспоминания","שאלות פתוחות וזיכרונות"],
   context:["Historical context","Исторический контекст","הקשר היסטורי"],
   birth:["Birth","Рождение","לידה"],death:["Death","Смерть","פטירה"],
-  summary:["Profile dates without matching claims","Даты без подтверждающей записи","תאריכים ללא טענה תומכת"],
+  summary:["Date still needs confirmation","Дата требует подтверждения","התאריך דורש אימות"],
   reasoning:["Reasoning","Обоснование","נימוקים"],conflicts:["Conflicts","Противоречия","סתירות"],
   original:["Original","Оригинал","מקור"],indexSource:["Index","Указатель","מפתח"],
   treeSource:["Family tree","Родословная","עץ משפחה"],
@@ -102,6 +104,14 @@ for (const r of data.relations) {
     if (r.status!=="excluded") links.get(a).push(link);
   }
 }
+// A generic link can be named more precisely when both parent links are supported.
+function sharedParent(a,b){
+  const parents=new Set(links.get(a).filter(l=>l.label==="parent"&&confirmed(l.r)).map(l=>l.id));
+  return links.get(b).some(l=>l.label==="parent"&&confirmed(l.r)&&parents.has(l.id));
+}
+for(const [id,list] of relatives)for(const edge of list){
+  if(edge.label==="other"&&edge.r.status!=="excluded"&&sharedParent(id,edge.id))edge.label="sibling";
+}
 for (const list of relatives.values()) list.sort((a,b)=>Number(confirmed(b.r))-Number(confirmed(a.r)));
 for (const list of links.values()) list.sort((a,b)=>Number(confirmed(b.r))-Number(confirmed(a.r)));
 // Build once in record order. Keep first appearance of each person.
@@ -139,7 +149,8 @@ function printPeople(){
   }
   return [...ids].map(id=>people.get(id)).filter(Boolean);
 }
-root.dataset.theme=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
+// Light by default. The header button switches to dark.
+root.dataset.theme="light";
 
 function el(tag,cls="",text=null){
   const n=doc.createElement(tag);
@@ -165,6 +176,29 @@ function badge(c){
   if(c.review_needed)return el("span","badge reviewing",assessment(c));
   return el("span","badge"+(confirmed(c)?"":" maybe"),assessment(c));
 }
+// Confirmed records carry their status as hidden text. Doubt is always visible.
+function mark(r){
+  return confirmed(r)?el("span","sr",assessment(r)):badge(r);
+}
+// Shorten complete ISO dates only. Ranges, estimates and invalid dates stay verbatim.
+const dateFormats=new Map();
+function shortDate(value){
+  const raw=String(value??""),m=/^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(raw);
+  if(!m||m[1]==="0000")return raw;
+  const day=new Date(0);day.setUTCFullYear(+m[1],+m[2]-1,+(m[3]||1));
+  if(day.getUTCMonth()!==+m[2]-1||day.getUTCDate()!==+(m[3]||1))return raw;
+  const key=lang+(m[3]?"d":"m");
+  if(!dateFormats.has(key))dateFormats.set(key,new Intl.DateTimeFormat((lang==="en"?"en-GB":lang)+"-u-ca-gregory-nu-latn",
+    {year:"numeric",month:"short",...(m[3]?{day:"numeric"}:{}),timeZone:"UTC"}));
+  return dateFormats.get(key).format(day);
+}
+function dateLabel(value,cls="when"){
+  const n=field(shortDate(value),cls,"span");n.title=String(value);return n;
+}
+const tones=new Map([["birth","birth"],["death","death"],["burial","death"],["residence","place"],["migration","place"],
+  ["immigration","place"],["emigration","place"],["occupation","work"],["education","work"],["military","work"],
+  ["marriage","union"],["partner","union"],["divorce","union"]]);
+const kin=label=>["parent","adoptive","guardian"].includes(label)?" elder":["child","adopted","ward"].includes(label)?" younger":label==="partner"?" union":"";
 function jump(id){
   if(page==="tree"&&selectCard?.(id))return;
   centerTree(id);
@@ -195,7 +229,8 @@ function image(path,alt,cls){
 function source(s,printing=false){
   const box=el("div","source");
   if(!s){box.append(el("strong","warn",t("missingCitation")));return box}
-  box.append(field(join(s.id,get(s,"title")),"","h4"));
+  const top=el("div","sourceTop");
+  top.append(field(get(s,"title")||s.id,"","h4"),field(s.id,"sourceId","span"));box.append(top);
   const k=["index","tree"].includes(s.kind)?s.kind+"Source":s.kind;
   box.append(field(join(t(k),get(s,"locator"))));
   if(get(s,"title")!==s.title)textPair(box,"original",s.title);
@@ -215,6 +250,7 @@ function source(s,printing=false){
 const references=new Map();
 function evidence(r,printing=false){
   const box=el("div","evidence");
+  if(!printing&&confirmed(r))textPair(box,"state",assessment(r));
   if(r.text&&r.text!==get(r,"text"))textPair(box,"original",r.text);
   for(const key of ["reasoning","conflicts"])textPair(box,key,get(r,key));
   if(!r.sources?.length)box.append(field(t("missingCitation"),"warn"));
@@ -233,11 +269,16 @@ function lazyEvidence(d,r){
   d.addEventListener("toggle",populate);
   return populate;
 }
-function detail(r,title,print){
-  const d=el("details"),s=el("summary");
+function detail(r,title,print,lead=""){
+  const d=el("details","record tone-"+(tones.get(r.kind)||"plain")+(confirmed(r)?"":" unsure")),s=el("summary");
   d.open=!!print;
-  s.append(badge(r)," ",field(title,"","bdi"));
-  if(r.date||r.place)s.append(field(join(r.date,get(r,"place")),"muted","div"));
+  if(lead)s.append(field(lead,"when","span")," ");
+  else if(r.date)s.append(dateLabel(r.date)," ");
+  const body=el("span","what"),under=join(lead&&r.date?shortDate(r.date):"",get(r,"place"));
+  body.append(field(title,"","bdi"));
+  if(under)body.append(" ",field(under,"where","span"));
+  body.append(" ",print?badge(r):mark(r));
+  s.append(body);
   d.append(s);
   if(print)d.append(evidence(r,true));
   else d.populate=lazyEvidence(d,r);
@@ -246,31 +287,42 @@ function detail(r,title,print){
 function dateMatches(date,summary){
   return String(date)===String(summary)||String(date).startsWith(String(summary)+"-");
 }
-function dates(p){
+function lifeDates(p){
   return [["birth",p.birth],["death",p.death]].filter(([,v])=>v).map(([k,v])=>{
     const matched=claims.get(p.id).some(c=>c.kind===k&&confirmed(c)&&c.date&&dateMatches(c.date,v));
-    return t(k)+" "+v+(matched?"":" ?");
-  }).join(" · ");
+    return {k,v,matched};
+  });
+}
+function dates(p){
+  return lifeDates(p).map(({k,v,matched})=>t(k)+" "+v+(matched?"":" ?")).join(" · ");
+}
+// Compact lifespan for cards. Each unmatched date keeps its own question mark.
+function lifespan(p){
+  const [b,d]=["birth","death"].map(k=>{
+    if(!p[k])return "";
+    return shortDate(p[k])+(claims.get(p.id).some(c=>c.kind===k&&confirmed(c)&&c.date&&dateMatches(c.date,p[k]))?"":" ?");
+  });
+  return b&&d?b+" – "+d:b?t("birth")+" "+b:d?t("death")+" "+d:"";
 }
 function profile(p,print=false){
   const a=el("article","profile panel"),title=el("div","grow");
   const personName=name(p.id),d=dates(p);
-  title.append(el("div","eyebrow",t("root")),field(personName,"","h2"));
+  title.append(field(personName,"","h2"));
   if(get(p,"name")!==p.name)title.append(field(p.name));
-  const photo=print&&options.compact?"":safeLink(p.photo,true),initials=[...String(personName).trim()][0]||"";
+  const photo=print&&options.compact?"":safeLink(p.photo,true),initials=monogram(p.id);
   const face=photo&&/\.(jpg|jpeg|png|gif|webp|avif)$/i.test(photo)?image(photo,personName,"avatar"):el("span","avatar",initials);
   const ident=el("div","identity");ident.append(face,title);a.append(ident);
   if(d){
-    const r=row();
+    const r=row();r.classList.add("vitals");
     for(const k of ["birth","death"]){
       if(!p[k])continue;
       const cite=claims.get(p.id).find(c=>c.kind===k&&confirmed(c)&&c.date&&dateMatches(c.date,p[k]));
       if(cite&&!print){
-        const b=button(t(k)+" "+p[k]+" ["+cite.sources.join(", ")+"]",()=>{
+        const b=button(t(k)+" "+shortDate(p[k])+" ["+cite.sources.join(", ")+"]",()=>{
           const target=claimDetails.get(cite)();target.open=true;target.populate();target.scrollIntoView({block:"center"});
         },"text");r.append(b);
       }else{
-        const n=field(t(k)+" "+p[k]+(cite?"":" ?"),cite?"muted":"warn","span");
+        const n=field(t(k)+" "+shortDate(p[k])+(cite?"":" ?"),cite?"muted":"warn","span");
         if(!cite)n.title=t("summary");r.append(n);
       }
     }
@@ -281,7 +333,9 @@ function profile(p,print=false){
   if(aliases?.length)a.append(field(t("aliases")+" · "+fmt(aliases),"aliases muted"));
   function section(key,items,make){
     if(!items.length)return;
-    const box=el("section");box.append(el("h3","",t(key)));a.append(box);
+    const box=el("section",["facts","proposed","excluded","context"].includes(key)?"timeline":"");
+    box.append(el("h3","",t(key)));a.append(box);
+    if(key==="facts"&&!print)box.append(el("p","sectionNote",t("confirmed")));
     if(print){
       for(const item of items)box.append(make(item));
     }else return batches(box,items,make);
@@ -296,7 +350,7 @@ function profile(p,print=false){
   }
   facts("facts",c=>c.kind!=="context"&&confirmed(c));
   section("relationships",relatives.get(p.id),({id,label,r})=>{
-    const box=detail(r,t(label)+" · "+name(id),print);
+    const box=detail(r,name(id),print,t(label));
     if(!print)box.append(button(t("reroot")+" → "+name(id),()=>centerTree(id),"text"));
     return box;
   });
@@ -312,6 +366,15 @@ function svg(tag,attrs={}){
   return node;
 }
 let captureTree=null,savedTree=null;
+function monogram(id){
+  const parts=String(name(id)).trim().split(/\s+/u);
+  return (parts.length>1?[parts[0],parts.at(-1)]:parts).map(word=>Array.from(word)[0]).join("").toLocaleUpperCase(lang);
+}
+function tone(id){
+  let hash=0;
+  for(const c of String(id))hash=(hash*31+c.codePointAt(0))>>>0;
+  return "tone"+hash%6;
+}
 function drawTree(){
   if(!selected){
     const msg=el("section","panel empty");msg.append(el("h2","",t(publicView?"approved":"empty")));
@@ -356,18 +419,30 @@ function drawTree(){
   };
   showProfile();
   workspace.append(panel,sidebar);main.append(workspace);
-  if(!publicView)bar.append(button(t("research"),()=>go("research"),"modeSwitch"));
-  bar.append(button(t("people")+" · "+people.size,()=>go("people")),el("span","grow"),
-    button("−",()=>resize(zoom/1.2),"icon",t("zoom")+" −"),scale,
-    button("+",()=>resize(zoom*1.2),"icon",t("zoom")+" +"),
-    button(t("fit"),()=>resize(fit())));
-  let width,height,fx,fy;
-  const fit=()=>Math.min(1,fieldBox.clientHeight/height,fieldBox.clientWidth/width);
+  function tool(key,path,action,showText=false){
+    const control=button("",action,"treeTool",t(key));
+    const icon=svg("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":1.8,"stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"});
+    icon.append(svg("path",{d:path}));control.append(icon);
+    if(showText)control.append(el("span","toolLabel",t(key)));
+    return control;
+  }
+  const directory=tool("people","M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 4a4 4 0 0 1 0 7 M18 14q4 1 4 6",()=>go("people"),true);
+  directory.append(el("span","total",people.size));
+  const controls=el("div","zoomControls");controls.dir="ltr";
+  controls.append(button("−",()=>resize(zoom/1.2),"icon",t("zoom")+" −"),scale,
+    button("+",()=>resize(zoom*1.2),"icon",t("zoom")+" +"));
+  if(!publicView)bar.append(tool("research","M18 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M16 15l6 6",()=>go("research"),true));
+  if(!publicView)bar.lastChild.classList.add("modeSwitch");
+  bar.append(directory,el("span","grow"),controls,
+    tool("root","M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M12 1v5m0 12v5M1 12h5m12 0h5 M11 12h2",()=>resize(zoom,true)),
+    tool("fit","M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5",()=>resize(fit()),true));
+  let width,height;
+  const fit=()=>Math.min(1.4,fieldBox.clientHeight/height,fieldBox.clientWidth/width);
   function resize(amount,center=false,point=null){
     const w=fieldBox.clientWidth,h=fieldBox.clientHeight;
     const [px,py]=point||[w/2,h/2];
-    const cx=center?fx:(fieldBox.scrollLeft+px-canvas.offsetLeft)/zoom;
-    const cy=center?fy:(fieldBox.scrollTop+py-canvas.offsetTop)/zoom;
+    const cx=center?cards.get(selected).x:(fieldBox.scrollLeft+px-canvas.offsetLeft)/zoom;
+    const cy=center?cards.get(selected).y:(fieldBox.scrollTop+py-canvas.offsetTop)/zoom;
     zoom=Math.min(2.5,Math.max(Math.min(.2,fit()),amount));scale.textContent=Math.round(zoom*100)+"%";
     stage.style.width=Math.max(w,width*zoom)+"px";stage.style.height=Math.max(h,height*zoom)+"px";
     canvas.style.left=Math.max(0,(w-width*zoom)/2)+"px";canvas.style.top=Math.max(0,(h-height*zoom)/2)+"px";
@@ -390,53 +465,121 @@ function drawTree(){
       }
     }
     if(!nodes.has(selected)){selected=treeRoot;showProfile()}
-    const top=Math.min(...layers.keys()),bottom=Math.max(...layers.keys());
-    width=Math.max(...[...layers.values()].map(l=>l.length))*206+24;
-    height=(bottom-top+1)*188+20;
-    canvas.style.width=width+"px";canvas.style.height=height+"px";
-    const lines=svg("svg",{width,height,"aria-hidden":"true"});canvas.replaceChildren(lines);
-    for(const [level,layer] of layers)layer.forEach((n,i)=>{
-      n.x=width/2+206*(i-(layer.length-1)/2);n.y=98+(level-top)*188;
-      if(n.id===selected){fx=n.x;fy=n.y}
-    });
+    const cardWidth=234,pitch=cardWidth+32;
+    width=Math.max(...[...layers.values()].map(l=>l.length))*pitch+24;
+    canvas.style.width=width+"px";
+    const lines=svg("svg",{width,"aria-hidden":"true"});canvas.replaceChildren(lines);
     for(const n of nodes.values()){
       const focused=n.id===selected,maybe=n.r&&!confirmed(n.r);
       const card=el("div","node"+(focused?" focus":"")+(maybe?" maybe":"")+(n.r?.review_needed?" reviewing":""));card.dir=root.dir;
-      card.style.left=(n.x-90)+"px";card.style.top=(n.y-55)+"px";
-      const label=join(maybe?assessment(n.r):"",t(n.label),n.via&&n.via!==treeRoot?name(n.via):"");
-      const full=join(name(n.id),label,dates(people.get(n.id)));
+      card.classList.add(tone(n.id));card.style.width=cardWidth+"px";
+      const person=people.get(n.id),via=nodes.get(n.via);
+      let role=n.label==="other"?"relative":n.label;
+      let through=via&&via.id!==treeRoot?name(via.id):"";
+      if(through&&via.via===treeRoot&&confirmed(via.r)){
+        if(role==="child"&&via.label==="parent"&&confirmed(n.r)){role="sibling";through=""}
+        if(role==="parent"&&via.label==="parent"){role="grandparent";through=""}
+        if(role==="child"&&via.label==="child"){role="grandchild";through=""}
+      }
+      const label=join(t(role),through,maybe?assessment(n.r):"");
+      const full=join(name(n.id),label,dates(person));
       const b=button("",()=>jump(n.id),"nodeMain",full);
-      b.append(el("small","relation",label),field(name(n.id),"nodeName","span"),el("small","",dates(people.get(n.id))));
-      cards.set(n.id,{card,b});
+      const mark=el("span","monogram",monogram(n.id));mark.setAttribute("aria-hidden","true");mark.dir="auto";
+      const info=el("span","nodeInfo");
+      info.append(field(label,"relation","span"),field(name(n.id),"nodeName","span"));
+      b.append(mark,info);
+      const lifespan=el("span","lifeDates");
+      for(const {k,v,matched} of lifeDates(person)){
+        const part=el("span","lifeDate");
+        part.title=t(k)+(matched?"":" · "+t("summary"));
+        const value=field(shortDate(v),"dateValue","bdi");
+        if(!matched)value.append(el("strong","warn"," ?"));
+        part.append(el("span","dateLabel",t(k)),value);
+        lifespan.append(part);
+      }
+      if(lifespan.childElementCount)b.append(lifespan);
+      Object.assign(n,{card,b});cards.set(n.id,n);
       b.setAttribute("aria-pressed",String(focused));
       card.append(b);
       if(links.get(n.id).some(l=>l.id!==n.via)){
         const open=expanded.has(n.id),toggle=button(open?"−":"+",()=>{
           if(open)expanded.delete(n.id);else expanded.add(n.id);
+          const x=canvas.offsetLeft+n.x*zoom-fieldBox.scrollLeft,y=canvas.offsetTop+n.y*zoom-fieldBox.scrollTop;
           renderGraph();
-          const target=nodes.get(n.id);
-          if(target&&fieldBox.clientWidth<width*zoom)fieldBox.scrollLeft=target.x*zoom-fieldBox.clientWidth/2;
+          const target=cards.get(n.id);
+          if(target){
+            fieldBox.scrollLeft=canvas.offsetLeft+target.x*zoom-x;
+            fieldBox.scrollTop=canvas.offsetTop+target.y*zoom-y;
+          }
           fieldBox.focus({preventScroll:true});
         },"branch",t(open?"collapse":"expand")+" · "+name(n.id));
         toggle.setAttribute("aria-expanded",String(open));card.append(toggle);
       }
       canvas.append(card);
     }
+    // Measure natural sizes as a batch so translations and full dates can wrap freely.
+    for(const n of nodes.values())n.h=n.card.offsetHeight||106;
+    height=38;
+    for(const level of [...layers.keys()].sort((a,b)=>a-b)){
+      const layer=layers.get(level),tallest=Math.max(...layer.map(n=>n.h));
+      if(level===0&&layer.length>2){
+        const center=layer.shift(),partners=layer.filter(n=>n.via===treeRoot&&n.label==="partner");
+        const rest=layer.filter(n=>!partners.includes(n));
+        rest.splice(Math.ceil(rest.length/2),0,center,...partners);
+        layer.splice(0,layer.length,...rest);
+      }
+      layer.forEach((n,i)=>{
+        n.x=width/2+pitch*(i-(layer.length-1)/2)*(root.dir==="rtl"?-1:1);
+        n.y=height+tallest/2;n.rail=height-20;
+        n.card.style.left=(n.x-cardWidth/2)+"px";
+        n.card.style.top=(n.y-n.h/2)+"px";
+      });
+      height+=tallest+62;
+    }
+    height-=30;canvas.style.height=height+"px";lines.setAttribute("height",height);
+    // Use one rail for each distinct set of visible, confirmed parents.
+    const families=new Map();
+    for(const n of nodes.values()){
+      const ids=links.get(n.id).filter(l=>l.label==="parent"&&confirmed(l.r)&&nodes.get(l.id)?.level===n.level-1).map(l=>l.id).sort();
+      if(ids.length){
+        const key=JSON.stringify(ids);
+        if(!families.has(key))families.set(key,[]);
+        families.get(key).push(n);
+      }
+    }
+    const groupsPerLevel=new Map();
+    for(const [n] of families.values())groupsPerLevel.set(n.level,(groupsPerLevel.get(n.level)||0)+1);
+    for(const family of families.values()){
+      if(family.length>1&&groupsPerLevel.get(family[0].level)===1)
+        for(const n of family)n.bus=n.rail-8;
+    }
     for(const r of data.relations){
       const a=nodes.get(r.a),b=nodes.get(r.b);
       if(!a||!b||r.status==="excluded"||a===b)continue;
+      if(r.kind==="other"&&confirmed(r)&&links.get(a.id).some(edge=>
+        edge.label==="parent"&&confirmed(edge.r)&&nodes.has(edge.id)&&
+        links.get(b.id).some(l=>l.id===edge.id&&l.label==="parent"&&confirmed(l.r))))continue;
       let d;
       if(a.level===b.level){
-        if(Math.abs(a.x-b.x)===206)d="M"+a.x+" "+a.y+" H"+b.x;
-        else d="M"+a.x+" "+(a.y-55)+" v-20 H"+b.x+" v20";
+        if(Math.abs(a.x-b.x)===pitch)d="M"+a.x+" "+a.y+" H"+b.x;
+        else{
+          const rail=a.rail;
+          const bend=Math.sign(b.x-a.x)*10;
+          d=`M${a.x} ${a.y} V${rail+10} q0 -10 ${bend} -10 H${b.x-bend} q${bend} 0 ${bend} 10 V${b.y}`;
+        }
       }else{
-        const mid=(a.y+b.y)/2;
-        d="M"+a.x+" "+a.y+" V"+mid+" H"+b.x+" V"+b.y;
+        const [upper,lower]=a.y<b.y?[a,b]:[b,a];
+        const start=upper.y+upper.h/2,end=lower.y-lower.h/2,mid=(start+end)/2;
+        if(confirmed(r)&&r.kind==="parent"&&lower.bus&&a===upper){
+          const bend=Math.sign(lower.x-upper.x)*9;
+          d=bend?`M${upper.x} ${start} V${lower.bus-9} q0 9 ${bend} 9 H${lower.x-bend} q${bend} 0 ${bend} 9 V${end}`:`M${upper.x} ${start} V${end}`;
+        }else d=`M${upper.x} ${start} C${upper.x} ${mid+12} ${lower.x} ${mid-12} ${lower.x} ${end}`;
       }
       const p=svg("path",{d,"class":"path"+(confirmed(r)?"":" uncertain")+(r.review_needed?" reviewing":"")});
-      const desc=svg("title");desc.textContent=join(name(a.id),t(r.kind),name(b.id),assessment(r));p.append(desc);lines.append(p);
+      const relation=r.kind==="other"&&sharedParent(a.id,b.id)?"sibling":r.kind;
+      const desc=svg("title");desc.textContent=join(name(a.id),t(relation),name(b.id),assessment(r));p.append(desc);lines.append(p);
     }
-    resize(initial?Math.max(.72,fit()):zoom,true);
+    resize(initial?Math.max(fieldBox.clientWidth<480 ? .69 : .91,fit()):zoom,true);
   }
   // Trackpad pinch arrives as a ctrl-wheel in Chromium and as a gesture in Safari.
   function pointer(e){
@@ -515,7 +658,7 @@ function drawPeople(){
     const found=ordered.filter(p=>[name(p.id),p.name,fmt(get(p,"aliases")),fmt(p.aliases)].join(" ").normalize().toLowerCase().includes(term));
     batches(results,found,p=>{
       const b=button("",()=>jump(p.id),"tile");b.append(field(name(p.id),"","strong"));
-      const subtitle=join(dates(p),fmt(get(p,"aliases")));if(subtitle)b.append(field(subtitle,"","small"));
+      const subtitle=join(lifespan(p),fmt(get(p,"aliases")));if(subtitle)b.append(field(subtitle,"","small"));
       if(claims.get(p.id).some(c=>c.review_needed)||relatives.get(p.id).some(x=>x.r.review_needed))b.append(badge({review_needed:true}));
       return b;
     });
@@ -563,7 +706,7 @@ function dashboard(){
   const ranked=data.leads;
   const timeline=data.events.slice().reverse();
   column("leads",ranked,r=>get(r,"title"),["priority","state","reason","next","dependency"]);
-  column("changes",data.changes,r=>join(r.date,get(r,"text")));
+  column("changes",data.changes,r=>join(shortDate(r.date),get(r,"text")));
   column("events",timeline,r=>join(get(leads.get(r.lead),"title"),t(r.outcome)),["result"]);
   column("needsReview",[...data.leads,...data.claims,...data.relations].filter(r=>r.review_needed),
     r=>get(r,"title")||get(r,"text")||join(name(r.a),t(r.kind),name(r.b)));
@@ -602,7 +745,7 @@ function atlas(){
     tile.append(el("h3","",join(i+1,get(c,"place"))),personLink(c.person));
     for(const key of ["modern_place","jurisdiction"])textPair(tile,key,get(c,key));
     if(!c.review_needed&&Array.isArray(c.boundary)&&c.boundary.length>=3&&c.boundary.length<=4000&&c.boundary.every(valid)){
-      const border=svg("polygon",{points:c.boundary.map(project).join(" "),stroke:"var(--pine)",fill:"var(--tint)","fill-opacity":.3,"stroke-width":.55});
+      const border=svg("polygon",{points:c.boundary.map(project).join(" "),stroke:"var(--accent)",fill:"var(--tint)","fill-opacity":.3,"stroke-width":.55});
       const desc=svg("title");desc.textContent=join(i+1,get(c,"place"),c.date);border.append(desc);
       gridLayer.append(border);
     }
@@ -616,14 +759,38 @@ function atlas(){
   }
   select.onchange=plot;plot();
 }
+function emblem(){
+  const mark=svg("svg",{viewBox:"0 0 44 44","aria-hidden":"true"});
+  for(const [d,color] of [
+    ["M22 23C10 14 20 4 22 2C25 5 34 14 22 23Z","#f39651"],
+    ["M18 27Q2 28 3 12Q19 13 18 27Z","#de6352"],
+    ["M26 27Q42 28 41 12Q25 13 26 27Z","#799ecb"],
+    ["M21 38Q7 40 5 30Q19 27 21 38Z","#669887"],
+    ["M23 38Q37 40 39 30Q25 27 23 38Z","#9177b5"]
+  ])mark.append(svg("path",{d,fill:color}));
+  mark.append(svg("path",{d:"M22 41V22M22 33L13 22M22 33L31 22",fill:"none",stroke:"currentColor","stroke-width":2.4,"stroke-linecap":"round"}));
+  return mark;
+}
+const symbols={
+ tree:"M9 3h6v5H9z M12 8v5 M5 17v-4h14v4 M2 17h6v5H2z M16 17h6v5h-6z",
+ people:"M15 21v-2a6 6 0 00-12 0v2 M13 7a4 4 0 11-8 0 4 4 0 018 0 M17 4a4 4 0 010 7 M18 14q4 1 4 7",
+ sources:"M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14",
+ map:"M20 10q0 5-8 12Q4 15 4 10a8 8 0 1116 0 M15 10a3 3 0 11-6 0 3 3 0 016 0",
+ research:"M17 10a7 7 0 11-14 0 7 7 0 0114 0M15 15l6 6",
+ print:"M6 8V3h12v5 M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1",
+ theme:"M20 15A9 9 0 019 4a9 9 0 1011 11Z"
+};
+function symbol(key){
+  const icon=svg("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor","stroke-width":1.8,"stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"});
+  icon.append(svg("path",{d:symbols[key]}));return icon;
+}
 function go(to){
   if(page==="tree"&&captureTree&&to!=="tree"){
     savedTree=captureTree();
   }
   captureTree=null;
   selectCard=null;page=to;main.replaceChildren();header.replaceChildren();doc.title=t("archive");
-  const brand=el("div","brand"),logo=svg("svg",{viewBox:"0 0 36 42","aria-hidden":"true"});
-  logo.append(svg("path",{d:"M3 39V18a15 15 0 1 1 30 0v21z M18 39V10 M18 25 9 16 M18 30l9-9 M11 34h14",fill:"none",stroke:"currentColor","stroke-width":"1.8"}));
+  const brand=el("div","brand"),logo=emblem();
   const wordmark=el("div");wordmark.append(el("h1","",doc.title),el("div","eyebrow",t(publicView?"public":"private")));
   brand.append(logo,wordmark);
   const nav=el("nav"),tools=el("div","tools"),select=el("select");
@@ -632,13 +799,14 @@ function go(to){
   if(maps)views.map=atlas;
   if(!publicView)views.research=dashboard;
   for(const key of Object.keys(views)){
-    const b=button(t(key),()=>go(key));if(key===page)b.setAttribute("aria-current","true");nav.append(b);
+    const b=button(t(key),()=>go(key));b.prepend(symbol(key));if(key===page)b.setAttribute("aria-current","true");nav.append(b);
   }
   select.setAttribute("aria-label",t("language"));
   codes.forEach((code,i)=>select.add(new Option(["English","Русский","עברית"][i],code,false,lang===code)));
   select.onchange=()=>{lang=select.value;root.lang=lang;root.dir=lang==="he"?"rtl":"ltr";go(page)};
-  tools.append(select,button("◐",()=>root.dataset.theme=root.dataset.theme==="dark"?"light":"dark","icon",t("theme")),
-    button("⎙",()=>choosePrint(),"icon",t("printScope")));
+  const theme=button("",()=>root.dataset.theme=root.dataset.theme==="dark"?"light":"dark","icon",t("theme"));
+  const print=button("",choosePrint,"icon",t("printScope"));
+  theme.append(symbol("theme"));print.append(symbol("print"));tools.append(select,theme,print);
   header.append(brand,nav,tools);views[page]();window.scrollTo(0,0);
 }
 function choosePrint(){

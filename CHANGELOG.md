@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.10 · 27 December 2026
+
+Refresh the family viewer with a light default, optional dark theme, monogram cards, flexible names and dates, and a life timeline. Use documented shared parents to label siblings in the view. Keep underlying records and citations unchanged.
+
 ## 0.1.0-rc.9 · 27 December 2026
 
 Add a private Research shortcut with a return to the same tree position and optional evidence index. Prefer isolated headless retrieval before asking for a visible browser.

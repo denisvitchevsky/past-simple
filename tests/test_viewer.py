@@ -180,8 +180,15 @@ const document={documentElement:{lang:"en",dataset:{}},body:new Element(),queryS
 """
         checks = r"""
 assert.equal(selected,"P2");
+assert.equal(root.dataset.theme,"light");
+assert.equal(shortDate("1900-02-29"),"1900-02-29");
+assert.equal(shortDate("about 1912"),"about 1912");
+assert.equal(shortDate("1900-09-03").includes("1900"),true);
+assert.equal(monogram("P1"),"Ž");
 drawTree();
 const findClass=cls=>[...main.walk()].find(n=>n.className?.split(" ").includes(cls));
+assert(findClass("monogram"));
+assert(!findClass("timeline"));
 const area=findClass("field"),canvas=findClass("canvas");
 let prevented=0;
 const gestureEvent={clientX:90,clientY:100,preventDefault(){prevented++},cancelable:true,deltaY:-30};
@@ -211,7 +218,7 @@ assert.equal(confirmed(pathTo("P1","P3")[0].r),false);
 options.evidenceIndex=true;
 area.scrollLeft=45;area.scrollTop=62;
 const oldZoom=zoom;
-assert.equal(findClass("modeSwitch").textContent,"Research");
+assert(findClass("modeSwitch").has("Research"));
 findClass("modeSwitch").onclick();
 assert.equal(page,"research");
 assert([...main.walk()].some(n=>n.href==="evidence.html"));
@@ -231,6 +238,7 @@ const box=new Element();batches(box,Array(250).fill(1),()=>new Element("item"));
 assert.equal(box.count("item"),36);
 for(let n=0;n<120;n++)claims.get("P1").push({person:"P1",status:"documented",text:"entry"+n,date:"1870",sources:["S1"]});
 const prof=profile(people.get("P1"));
+assert([...prof.walk()].some(n=>n.className==="timeline"));
 assert(!prof.has("Birth entry"));
 [...prof.walk()].find(b=>b.tag==="button"&&b.textContent?.includes("[S1]")).onclick();
 assert(prof.has("Birth entry")&&prof.has("PrivateTranscription"));
