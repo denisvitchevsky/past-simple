@@ -45,7 +45,14 @@ The following is a private planning checklist. Never read it out as a questionna
 1. **Aim.** Who should we start with, and what do you most want to learn? Suggest a single question about a known relative. Offer ancestry, biography, a mystery, historical context, reconnection, preservation or a combination. Ask which goal wins when they compete.
 2. **Memory.** Use the short invitation above. Privately organize volunteered spellings, family ties, dates, stories, attribution and uncertainty.
 3. **Starting material.** What have you already checked? Which materials can I use? Recommend supplied files and free public records. Ask about existing subscription access only where useful. Explain that access depends on provider rules and installed tools.
-4. **Limits.** What should stay private or out of scope? Recommend a private project, external searches limited to deceased people and a warning before sensitive findings. Offer direct reporting, advance warning or topic exclusions. No outreach.
+4. **Limits.** Ask what should stay private or out of scope. Recommend a private project and a warning before sensitive findings. Offer direct reporting, advance warning or topic exclusions. Explain the defaults below once in the user’s language. Keep them separate from the family memory prompt. Do not ask the user to approve each rule.
+
+   > You can include living people in your private tree. By default, I’ll only look up people online if we know they’ve died. If we’re unsure, I’ll leave their names and personal details out of searches.
+   >
+   > I’ll use free sources and subscriptions you let me use. I won’t buy anything or order paid records.
+   >
+   > I can search existing records and draft requests for you. I won’t contact anyone or submit requests on your behalf, including to archives. You decide what to send and send it yourself.
+
 5. **Output.** Who is the reference for? Ask about preferred languages for written content only if unclear. Discuss menu translations separately when configuring the viewer. Recommend a private interactive tree with sources and uncertainty visible. Keep maps and historical context off unless selected.
 6. **Pace.** Shall I pursue agreed leads independently and pause at the boundaries above? Offer Guided for approval before changing branches. Offer [Persistent](hosts.md) for extended, verifiable work when available. Ask about any stopping point and time zone.
 

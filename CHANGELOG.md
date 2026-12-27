@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.7 · 27 December 2026
+
+Explain private tree entries, online searches and permitted access separately. Draft requests only. The user handles all outreach.
+
 ## 0.1.0-rc.6 · 27 December 2026
 
 Use a brief, project-specific invitation for family memories. Keep the detailed intake checklist private.
