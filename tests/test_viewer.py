@@ -127,6 +127,12 @@ class ViewerTest(unittest.TestCase):
             self.assertIn(name + "-src 'sha256-" + digest + "'", html)
         self.assertIn("default-src 'none'", html)
 
+    def test_private_evidence_link(self):
+        for public in (True,False):
+            html = render.build(fixture(), public=public, evidence_index=True)
+            settings = json.loads(html.split('<script id="view-settings" type="application/json">')[1].split('</script>')[0])
+            self.assertEqual(settings.get('evidenceIndex',False),not public)
+
     def test_view_settings(self):
         html = render.build(fixture(), focus="P2", scope="branch", compact=True)
         settings = json.loads(html.split('<script id="view-settings" type="application/json">')[1].split('</script>')[0])
@@ -156,6 +162,7 @@ class Element {
   get offsetLeft(){return parseFloat(this.style.left)||0}
   get offsetTop(){return parseFloat(this.style.top)||0}
   focus(){}
+  add(k){this.append(k)}
   addEventListener(k,fn){this.events[k]=fn}
   replaceChildren(...kids){this.children=kids}
   remove(){}
@@ -167,6 +174,7 @@ class Element {
   has(text){return [...this.walk()].some(n=>n.textContent===text)}
 }
 const window=new Element(),paper=new Element(),matchMedia=()=>({matches:false});
+const Option=function(){};window.scrollTo=()=>{};
 const document={documentElement:{lang:"en",dataset:{}},body:new Element(),querySelector:()=>new Element(),
   createElementNS:(_,t)=>new Element(t),createElement:t=>new Element(t),getElementById:k=>k==="paper"?paper:{textContent:JSON.stringify(inputs[k])}};
 """
@@ -200,6 +208,20 @@ assert.deepEqual([...citations.get("S1").people],["P1","P2","P3","P4"]);
 assert.equal(pathTo("P1","P4"),null);
 assert.deepEqual(pathTo("P1","P3").map(x=>x.label),["child","adopted"]);
 assert.equal(confirmed(pathTo("P1","P3")[0].r),false);
+options.evidenceIndex=true;
+area.scrollLeft=45;area.scrollTop=62;
+const oldZoom=zoom;
+assert.equal(findClass("modeSwitch").textContent,"Research");
+findClass("modeSwitch").onclick();
+assert.equal(page,"research");
+assert([...main.walk()].some(n=>n.href==="evidence.html"));
+assert.equal(findClass("modeSwitch").textContent,"Family tree");
+findClass("modeSwitch").onclick();
+assert.equal(page,"tree");
+assert.equal(selected,"P2");
+assert.equal(zoom,oldZoom);
+assert.equal(findClass("field").scrollLeft,45);
+assert.equal(findClass("field").scrollTop,62);
 const closed=detail(data.claims[0],"Test",false);
 assert.equal(closed.has("PrivateTranscription"),false);
 closed.open=true;closed.events.toggle();closed.events.toggle();

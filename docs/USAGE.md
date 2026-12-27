@@ -16,6 +16,8 @@ You can give approximate answers, skip questions and correct earlier statements.
 
 A direct question can be answered without creating a journal. For archival research the agent needs access to the selected sources. Many hosts can read private files remotely. Read [privacy choices](PRIVACY.md) before supplying documents. A project saved on disk is idle until an agent works on it.
 
+After launch the agent can use authorized direct access, Firecrawl or isolated headless browsing when available. It asks before opening a visible research tab. Headless sessions do not inherit your browser logins.
+
 ## Picking up a search
 
 Ask the agent to use the [research card](../references/resume.md). For example, “Resume my last open question. Check the alternate spelling in saved transcriptions before searching externally. Show me the strongest contradictory evidence.” The agent can read the confirmed scope excerpt and active task, then request the specific record it needs. If a worker already fetched a permitted image, a second question can reuse that image while preserving its own search history.
@@ -48,7 +50,7 @@ The preflight creates `genealogy-journal/` in the current directory. It reports 
 
 ## Exploring the results
 
-Ask the agent to regenerate the HTML after updating the project. The agent saves `genealogy-journal/reference.html` without opening a browser. Open it yourself and refresh the same tab after updates. Select a card to change the profile while keeping the tree in place. Use + to reveal relatives or Center tree here to change the layout. Pinch over the tree to zoom, or use the zoom buttons. Ordinary scrolling still pans. Source links follow the current tab unless you choose otherwise. Keep the private file with its Research folder for linked documents. Use the family view for relatives and evidence, and the research dashboard for unfinished work. Ask for a separate sanitized sharing candidate before distributing any result.
+Ask the agent to regenerate the HTML after updating the project. The agent saves `genealogy-journal/reference.html` without opening a browser. Open it yourself and refresh the same tab after updates. Select a card to change the profile while keeping the tree in place. Use + to reveal relatives or Center tree here to change the layout. Pinch over the tree to zoom, or use the zoom buttons. Ordinary scrolling still pans. Source links follow the current tab unless you choose otherwise. Keep the private file with its Research folder for linked documents. Choose Research beside the tree controls to review unfinished work. Family tree returns to your place. If the project has its own evidence.html beside the tree, the private dashboard also links to that index. Ask for a separate sanitized sharing candidate before distributing any result.
 
 You can use any language, script or mixture in the interview and family records. The viewer currently offers English, Russian and Hebrew for interface controls. Record translations must be supplied separately. Preserve original spellings and reading uncertainty. Maps and historical context are opt-in and require relevant data. For a person or a branch, see [print options](EXCHANGE.md#print-options). A location in an old record may have a different modern name. Ask which date and place the agent used. A link in a source can require online access.
 

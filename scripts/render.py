@@ -102,7 +102,7 @@ def _hash(value):
 
 
 def build(data, lang="en", maps=False, context=False, public=False,
-          focus=None, scope="full", compact=False, draft=False):
+          focus=None, scope="full", compact=False, draft=False, evidence_index=False):
     """Render a private working reference or an explicitly approved public subset.
 
     The caller must vet free text before sharing and audit the returned artifact.
@@ -123,7 +123,10 @@ def build(data, lang="en", maps=False, context=False, public=False,
     payload = _json(rows)
     # Keep settings separate so even a configured private focus cannot leak via
     # public metadata. Scope limits print output, not the data embedded in HTML.
-    settings = _json(dict(focus=focus, scope=scope, compact=bool(compact)))
+    config = dict(focus=focus, scope=scope, compact=bool(compact))
+    if evidence_index and not public:
+        config["evidenceIndex"] = True
+    settings = _json(config)
     notice = ""
     if draft and not public:
         message = {

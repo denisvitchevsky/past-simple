@@ -39,6 +39,8 @@ header {padding:.85rem clamp(.9rem,3vw,3rem);gap:1.6rem;border-bottom:1px solid 
 nav {gap:.2rem}
 nav button,.icon {background:transparent;border-color:transparent}
 button[aria-current=true],button.active {background:var(--tint);color:var(--pine)}
+.modeSwitch {background:var(--pine);color:var(--paper);border-color:var(--pine);font-weight:650}
+.modeSwitch:hover {background:var(--tint);color:var(--pine)}
 .tools {margin-inline-start:auto}
 .tools button,.icon {font-size:1.23rem;padding:.17rem .55rem;min-width:2.35rem}
 main {max-width:1900px;margin:auto;padding:1.35rem clamp(.85rem,3vw,3rem) 2.5rem}

@@ -211,8 +211,10 @@ def html(j,a):
             if lead.get('dry',0)>=3 or lead['state']=='review':
                 lead['review_needed']=True
         data['leads'].sort(key=lambda row:order.get(row['id'],len(order)))
+        index=j.root/'evidence.html'
         page=render.build(projection(data),a.lang,a.maps,a.context,focus=a.focus,scope=a.scope,
-                          compact=a.compact,draft=j.phase() in ('interview','awaiting_launch'))
+                          compact=a.compact,draft=j.phase() in ('interview','awaiting_launch'),
+                          evidence_index=not index.is_symlink() and index.is_file())
     path=safe(j.root,'sharing-candidate.html' if a.public else 'reference.html')
     atomic(path,page)
     return str(path)+(' • Human review required before sharing.' if a.public else '')

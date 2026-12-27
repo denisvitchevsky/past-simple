@@ -7,6 +7,7 @@ const dict = {
   person:["This person","Этот человек","אדם נבחר"],branch:["This person and descendants","Этот человек и потомки","אדם נבחר וצאצאים"],
   compact:["Skip scans and transcripts","Без сканов и расшифровок","ללא סריקות ותמלילים"],
   printNow:["Print","Печать","הדפסה"],reference:["Source appendix","Список источников","נספח מקורות"],
+  evidenceIndex:["Evidence index","Указатель источников","מפתח ראיות"],
   archive:["Family archive","Семейный архив","ארכיון משפחתי"],
   tree:["Family tree","Дерево","עץ משפחה"],people:["People","Люди","אנשים"],
   sources:["Sources","Источники","מקורות"],research:["Research","Поиск","מחקר"],
@@ -169,6 +170,7 @@ function jump(id){
   centerTree(id);
 }
 function centerTree(id){
+  savedTree=null;
   treeRoot=selected=id;expanded=new Set([id]);zoom=1;go("tree");
 }
 function personLink(id){
@@ -309,6 +311,7 @@ function svg(tag,attrs={}){
   for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
   return node;
 }
+let captureTree=null,savedTree=null;
 function drawTree(){
   if(!selected){
     const msg=el("section","panel empty");msg.append(el("h2","",t(publicView?"approved":"empty")));
@@ -353,6 +356,7 @@ function drawTree(){
   };
   showProfile();
   workspace.append(panel,sidebar);main.append(workspace);
+  if(!publicView)bar.append(button(t("research"),()=>go("research"),"modeSwitch"));
   bar.append(button(t("people")+" · "+people.size,()=>go("people")),el("span","grow"),
     button("−",()=>resize(zoom/1.2),"icon",t("zoom")+" −"),scale,
     button("+",()=>resize(zoom*1.2),"icon",t("zoom")+" +"),
@@ -463,7 +467,15 @@ function drawTree(){
   };
   fieldBox.onpointermove=e=>{if(drag){fieldBox.scrollLeft=drag[0]-e.clientX;fieldBox.scrollTop=drag[1]-e.clientY}};
   fieldBox.onlostpointercapture=()=>{drag=null;fieldBox.classList.remove("drag")};
-  renderGraph(true);
+  const saved=savedTree;
+  savedTree=null;
+  renderGraph(!saved);
+  if(saved){
+    resize(saved.zoom,true);
+    fieldBox.scrollLeft=saved.x;fieldBox.scrollTop=saved.y;
+    sidebar.scrollTop=saved.profile;
+  }
+  captureTree=()=>({x:fieldBox.scrollLeft,y:fieldBox.scrollTop,zoom,profile:sidebar.scrollTop});
   if(window.ResizeObserver){
     const observer=new ResizeObserver(()=>{if(fieldBox.isConnected)resize(zoom);else observer.disconnect()});
     observer.observe(fieldBox);
@@ -524,6 +536,10 @@ function drawSources(){
   main.append(grid);
 }
 function dashboard(){
+  if(publicView)return;
+  const actions=row(button(t("tree"),()=>go("tree"),"modeSwitch"));
+  if(options.evidenceIndex)actions.append(anchor(t("evidenceIndex"),"evidence.html"));
+  main.append(actions);
   heading("research",data.leads.length);
   const grid=el("div","grid");main.append(grid);
   function column(k,items,title,keys=[]){
@@ -601,6 +617,10 @@ function atlas(){
   select.onchange=plot;plot();
 }
 function go(to){
+  if(page==="tree"&&captureTree&&to!=="tree"){
+    savedTree=captureTree();
+  }
+  captureTree=null;
   selectCard=null;page=to;main.replaceChildren();header.replaceChildren();doc.title=t("archive");
   const brand=el("div","brand"),logo=svg("svg",{viewBox:"0 0 36 42","aria-hidden":"true"});
   logo.append(svg("path",{d:"M3 39V18a15 15 0 1 1 30 0v21z M18 39V10 M18 25 9 16 M18 30l9-9 M11 34h14",fill:"none",stroke:"currentColor","stroke-width":"1.8"}));

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.9 · 27 December 2026
+
+Add a private Research shortcut with a return to the same tree position and optional evidence index. Prefer isolated headless retrieval before asking for a visible browser.
+
 ## 0.1.0-rc.8 · 27 December 2026
 
 Selecting a visible person updates the profile in place. Explicit centering changes the tree. Added trackpad pinch handling and same-tab source links. Keep generated references closed and reuse one authorized browser tab for research.
