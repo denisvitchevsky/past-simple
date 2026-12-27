@@ -79,14 +79,25 @@ def args():
         if name=='coverage':
             sub.add_argument('--runs',action='store_true')
             sub.add_argument('--side',choices=['front','back','page'],default='page')
-        if name in ('html','export','draft'):
+        if name=='export':
             sub.add_argument('--focus')
             sub.add_argument('--scope',choices=['full','person','branch'],default='full')
             sub.add_argument('--compact',action='store_true')
             sub.add_argument('--lang',default='en',choices=['en','ru','he'])
+        if name in ('html','draft'):
+            focus=sub.add_mutually_exclusive_group()
+            focus.add_argument('--focus')
+            focus.add_argument('--no-focus',dest='focus',action='store_const',const='')
+            sub.add_argument('--scope',choices=['full','person','branch'])
+            sub.add_argument('--compact',action=argparse.BooleanOptionalAction)
+            sub.add_argument('--lang',choices=['en','ru','he'])
         if name=='html':
-            for flag in ('maps','context','public'):
-                sub.add_argument('--'+flag,action='store_true')
+            for flag in ('maps','context'):
+                sub.add_argument('--'+flag,action=argparse.BooleanOptionalAction)
+            sub.add_argument('--public',action='store_true')
+            sub.add_argument('--once',action='store_true',help='Do not save display changes')
+            sub.add_argument('--reset-view',action='store_true',help='Start with factory display settings')
+            sub.add_argument('--check',action='store_true',help='Compare private HTML without writing')
     return p.parse_args()
 
 
@@ -179,6 +190,37 @@ def public_page(data,lang,context):
     return page
 
 
+VIEW_DEFAULTS=dict(lang='en',focus=None,scope='full',compact=False,maps=False,context=False)
+
+
+def saved_view(j):
+    value=json.loads(j.meta('private_view') or '{}')
+    require(isinstance(value,dict) and set(value)<=set(VIEW_DEFAULTS),
+            'Invalid display settings. Use html --reset-view')
+    view={**VIEW_DEFAULTS,**value}
+    require(view['lang'] in ('en','he','ru') and view['scope'] in ('full','person','branch')
+            and all(type(view[k]) is bool for k in ('compact','maps','context')),
+            'Invalid display settings. Use html --reset-view')
+    if view['focus'] is not None:
+        identifier(view['focus'])
+    return view
+
+
+def display_options(j,a):
+    if a.public:
+        require(not (a.once or a.reset_view or a.check),'Use share-check for a public copy')
+    view=VIEW_DEFAULTS.copy() if a.public or getattr(a,'reset_view',False) else saved_view(j)
+    for key in view:
+        val=getattr(a,key,None)
+        if val is not None:
+            view[key]=None if key=='focus' and val=='' else val
+    if view['focus'] is not None and not a.public:
+        person=j.one('people',view['focus'],True)
+        require(person,'Unknown focus. Choose a person or use --no-focus')
+        view['focus']=person.get('merged_into',view['focus'])
+    return view
+
+
 def html(j,a):
     import render
     validate_links(j.db)
@@ -199,10 +241,11 @@ def html(j,a):
         require(any(page==public_page(data,lang,context) for lang in ('en','ru','he') for context in (False,True)),
                 'Mismatch with current sanitized build. Regenerate and review.')
         return 'Automated checks passed. Review names, free text and permissions manually before sharing.'
+    view=display_options(j,a)
     if a.public:
-        require(not a.focus and not a.compact and a.scope=='full','Use default display options for public copies')
+        require(not view['focus'] and not view['compact'] and view['scope']=='full','Use default display options for public copies')
         require(not a.maps,'No location coordinates in public copies.')
-        page=public_page(data,a.lang,a.context)
+        page=public_page(data,view['lang'],view['context'])
     else:
         data['changes']=[dict(id=str(seq),text=f'{kind} · {i}',date=date) for seq,kind,i,date in
             j.db.execute('SELECT seq,kind,id,stamp FROM versions ORDER BY seq DESC LIMIT 25')]
@@ -216,11 +259,18 @@ def html(j,a):
         annotate(j,data)
         enrich(j.root,data)
         index=j.root/'evidence.html'
-        page=render.build(projection(data),a.lang,a.maps,a.context,focus=a.focus,scope=a.scope,
-                          compact=a.compact,draft=j.phase() in ('interview','awaiting_launch'),
+        page=render.build(projection(data),**view,draft=j.phase() in ('interview','awaiting_launch'),
                           evidence_index=not index.is_symlink() and index.is_file())
     path=safe(j.root,'sharing-candidate.html' if a.public else 'reference.html')
-    atomic(path,page)
+    if getattr(a,'check',False):
+        require(path.is_file() and path.read_bytes()==page.encode('utf-8'),
+                'Private HTML differs or is missing. Rebuild with html and the intended options.')
+        return 'Private HTML matches the current build byte for byte.'
+    if not a.public and not getattr(a,'once',False):
+        settings=encode(view)
+        if j.meta('private_view')!=settings:
+            j.meta('private_view',settings)
+    atomic(path,page,newline='\n')
     return str(path)+(' • Human review required before sharing.' if a.public else '')
 
 
@@ -279,13 +329,18 @@ def redaction(j,a):
         safe(j.root,p)
     message='Check independent mentions, intake, managed attachments, exports, logs and external backups manually.'
     import hashlib
-    preview=dict(historical_only=historical,clear_all_session_focus=sorted(focuses),records=sorted(targets),remove_versions=True,files=sorted(p.name for p in paths),
+    view=saved_view(j)
+    clear_view=('people',view['focus']) in targets
+    preview=dict(clear_private_focus=clear_view,historical_only=historical,clear_all_session_focus=sorted(focuses),records=sorted(targets),remove_versions=True,files=sorted(p.name for p in paths),
                  warning=message,version=j.db.execute('SELECT max(seq) FROM versions').fetchone()[0])
     fingerprint=hashlib.sha256(encode(preview).encode()).hexdigest()
     if not a.confirm:
         j.meta('redaction_preview',fingerprint)
         return preview
     require(j.meta('redaction_preview')==fingerprint,'Run redaction preview again and confirm its exact scope')
+    if clear_view:
+        view.update(focus=None,scope='full')
+        j.meta('private_view',encode(view))
     for i,settings in focuses.items():
         settings['focus']=''
         j.db.execute('UPDATE runs SET settings=? WHERE id=?',(encode(settings),i))
@@ -320,7 +375,7 @@ def command(j,a):
                 require(isinstance(row,dict) and not row.get('public'),'Interview drafts are private')
         load(j,obj,False)
         j.meta('confirmed','')
-        a.public=a.context=a.maps=False
+        a.public=False
         return html(j,a)
     if cmd=='confirm':
         text=j.intake().read_text(encoding='utf8').strip()

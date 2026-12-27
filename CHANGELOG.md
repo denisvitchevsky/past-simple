@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.13 · 27 December 2026
+
+Remember private display settings per project, verify generated HTML with `html --check`, and test byte reproducibility in CI. Existing projects can set their preferred options on first rebuild. No schema migration is needed.
+
 ## 0.1.0-rc.12 · 27 December 2026
 
 Add What’s new to private family references, with session groups, local reading progress, profile indicators and recently added document sorting. Fix Windows UTF-8 testing and Python 3.9 CI setup.

@@ -55,8 +55,8 @@ def safe(root, path):
     return target
 
 
-def atomic(path, content):
-    with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as f:
+def atomic(path, content, *, newline=None):
+    with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", newline=newline, delete=False) as f:
         f.write(content)
         f.flush()
         os.fsync(f.fileno())

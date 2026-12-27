@@ -91,3 +91,19 @@ Open **What’s new** in the private reference after rebuilding. Choose a catego
 The first visit sets a baseline. Later openings compare against the last load. **Unread** keeps accumulating until **Mark all as read**, including when you view one person. Browser storage is local to the browser profile and can depend on the file location. When unavailable, use the dated list instead.
 
 The feed groups records by UTC date and session when available. It shows each addition with current evidence and the latest substantive revision per record, including its recorded reason when available. Review flags alone stay out of the feed. Document dates use first journal attachment, falling back to source creation for older records. Changes made only to the optional gallery catalog have no journal timestamp.
+
+## Repeatable HTML builds
+
+Run these subcommands with the absolute path to `scripts/work.py` from the private project folder. The first example saves an initial focus and language for subsequent builds.
+
+```text
+html --focus P1 --lang ru --scope branch --compact
+html
+html --check
+```
+
+- Private `html` and interview `draft` builds remember explicit display choices in the journal. Plain `html` reuses them. Projects without saved settings start in English with automatic focus, full print scope and optional features off. For older projects, explicitly set preferred options on the first build. In-page controls affect the current browser view only.
+- Set `--lang en|ru|he`, `--focus ID` or `--no-focus`, `--scope full|person|branch`, and `--compact` or `--no-compact`. Private `html` also remembers explicit `--maps` and `--context` choices. Disable with `--no-maps` and `--no-context`. Print scope never redacts private data.
+- `html --once --lang he` writes a temporary edition to the usual file and leaves saved preferences intact. Verify with `html --check --lang he`, then run `html` to return to the saved edition. `html --reset-view` restores defaults before applying any supplied flags.
+- `html --check` compares the current private file byte for byte with a fresh render without writing either settings or HTML. A mismatch can mean changed journal data, updated code, different options, changed catalog or preview availability, a changed evidence index link, or a direct edit. Reconcile the inputs and regenerate. Never edit the output. Verify linked files separately with `check`.
+- Sharing candidates and PDF exports have independent settings. Run `share-check` for the sharing candidate and review it manually. Private settings travel with database backups and snapshots. Restoring a snapshot also restores its preferences.
