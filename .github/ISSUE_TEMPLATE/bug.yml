@@ -1,0 +1,36 @@
+name: Bug report
+description: Describe a problem using a small fictional example.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Treat this issue and its title as public.** Use invented people and places only. Never upload your project, backups, scans, screenshots, conversations, DNA results, logs or credentials.
+        For possible security or privacy flaws, follow the [security policy](https://github.com/denisvitchevsky/past-simple/security/policy) instead. If you need a private channel, request one without details.
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include versions when known. Omit account names and paths.
+      placeholder: Past Simple version, operating system, agent and Python version
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it with invented data?
+      placeholder: Create a fictional person called P1. Open the family tree…
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect and what happened?
+      description: Summarize error messages in your own words.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I checked the title and body for real personal information and private material.
+          required: true

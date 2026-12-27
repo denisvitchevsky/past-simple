@@ -1,0 +1,16 @@
+name: Request a private channel
+description: Use only if GitHub’s private vulnerability reporting form is unavailable.
+title: "Private contact requested"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Leave the title unchanged. **Do not include any details or attachments.**
+        If available, use [private reporting](https://github.com/denisvitchevsky/past-simple/security/advisories/new) instead.
+  - type: checkboxes
+    id: contact
+    attributes:
+      label: Contact request
+      options:
+        - label: Please provide a private reporting channel. I will wait before sharing any details.
+          required: true

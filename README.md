@@ -7,9 +7,17 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/denisvitchevsky/past-simple/actions/workflows/tests.yml"><img alt="Past Simple checks" src="https://github.com/denisvitchevsky/past-simple/actions/workflows/tests.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.14"><img alt="Release candidate 0.1.0-rc.14" src="https://img.shields.io/badge/release-0.1.0--rc.14-a3195b"></a>
+  <a href="docs/USAGE.md"><img alt="Python 3.9 or newer" src="https://img.shields.io/badge/Python-3.9%2B-176b91"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-36742f"></a>
+</p>
+
+<p align="center">
   <a href="#get-started">Get started</a> ·
   <a href="docs/USAGE.md">User guide</a> ·
   <a href="docs/PRIVACY.md">Privacy</a> ·
+  <a href="#faq">FAQ</a> ·
   <a href="CHANGELOG.md">What’s new</a>
 </p>
 
@@ -28,19 +36,19 @@ Copy this into your AI agent’s chat.
 
 ```text
 Install the Past Simple skill from https://github.com/denisvitchevsky/past-simple
-Review SKILL.md, install the complete skill folder, and check that you can
+Use version v0.1.0-rc.14. Review SKILL.md, install the full folder and check you can
 read local files and run Python 3.9 or newer with SQLite.
 ```
 
 <details>
 <summary>Prefer to install it yourself?</summary>
 
-[Download the ZIP](https://github.com/denisvitchevsky/past-simple/archive/refs/heads/main.zip), extract it, and rename `past-simple-main` to `past-simple`. Move the whole folder into your agent’s skills directory.
+[Download the release ZIP](https://github.com/denisvitchevsky/past-simple/releases/download/v0.1.0-rc.14/past-simple-0.1.0-rc.14.zip), extract it, and move the `past-simple` folder into your agent’s skills directory. The [release notes](https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.14) include a SHA-256 checksum.
 
 For **Codex**, you can also install with Git from a terminal.
 
 ```sh
-git clone https://github.com/denisvitchevsky/past-simple.git ~/.agents/skills/past-simple
+git clone --branch v0.1.0-rc.14 --depth 1 https://github.com/denisvitchevsky/past-simple.git ~/.agents/skills/past-simple
 ```
 
 The file `~/.agents/skills/past-simple/SKILL.md` should now exist. [Setup for other agents](references/hosts.md)
@@ -81,6 +89,47 @@ The journal keeps the work between conversations. Open the same folder in a new 
 - **You decide when to search.** The skill uses free sources and access you’ve authorized. It defaults to researching deceased people externally. It can draft an archive inquiry for you. It never contacts anyone, submits a request or makes a purchase. Provider usage limits and charges still apply.
 - **Check important conclusions.** An agent can misread handwriting or confuse people with similar names. Open the cited record and compare dates, relatives and places.
 - **Keep the working copy private.** Your AI provider may process files remotely. The private HTML can include living people, notes and research history. Generate and review a [separate sharing copy](docs/PRIVACY.md#before-handing-over-a-copy) before distributing anything.
+
+## FAQ
+
+<details>
+<summary><strong>What does it cost? Do I need an archive subscription?</strong></summary>
+
+Past Simple is free under the MIT license. Start with your own records and free collections. You can authorize subscriptions you already have. Your AI host and search tools may charge for usage. Set limits with those providers.
+
+</details>
+
+<details>
+<summary><strong>Which agents can I use?</strong></summary>
+
+The full workflow needs an agent with local file access and Python 3.9+ with SQLite. The [host guide](references/hosts.md) covers Codex, Claude Code, Gemini CLI and Cursor. Access to websites and signed-in collections varies by host. The interview is bundled.
+
+</details>
+
+<details>
+<summary><strong>Can I mix languages and spellings?</strong></summary>
+
+Yes. Give names as you remember them, including original scripts and alternative spellings. The viewer menus are available in English, Russian and Hebrew.
+
+</details>
+
+<details>
+<summary><strong>How do I know whether a match is right?</strong></summary>
+
+Expand the event or relationship to inspect the citation and reasoning. A shared name alone is weak evidence. Ask the agent which dates, addresses or relatives conflict with the match and what would settle it. Check the original record when available.
+
+</details>
+
+<details>
+<summary><strong>Can I work offline and share the tree?</strong></summary>
+
+The local viewer works offline. Research may use online archives and your AI provider may process prompts or files remotely. Keep the working folder private. Ask the agent to make a separate sharing copy with approved records, then [review it](docs/PRIVACY.md#before-handing-over-a-copy) yourself.
+
+</details>
+
+## Get help
+
+[Report a bug or suggest a feature](https://github.com/denisvitchevsky/past-simple/issues/new/choose) using invented examples only. Keep names, screenshots, files and logs from real projects out of GitHub issues. For accidental disclosure or security flaws, follow the [private reporting instructions](SECURITY.md).
 
 ## Guides
 

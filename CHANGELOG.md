@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.14 · 27 December 2026
+
+First packaged GitHub prerelease. Add illustrated setup, a pinned installation path, FAQ, security policy and privacy checks for issue reports. The viewer and journal are unchanged from RC13. Schema 2 requires no migration from RC13.
+
 ## 0.1.0-rc.13 · 27 December 2026
 
 Remember private display settings per project, verify generated HTML with `html --check`, and test byte reproducibility in CI. Existing projects can set their preferred options on first rebuild. No schema migration is needed.

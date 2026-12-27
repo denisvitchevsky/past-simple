@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest an improvement to the research workflow or family viewer.
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Treat this issue and its title as public.** Use only fictional examples. Keep family files, screenshots, records, conversations and identifying details out of the issue.
+        Report security and privacy flaws through the [security policy](https://github.com/denisvitchevsky/past-simple/security/policy).
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      placeholder: Compare two different dates for the same event on a fictional profile.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a useful result look like?
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: My title and description contain only fictional examples and no private material.
+          required: true

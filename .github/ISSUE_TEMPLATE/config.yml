@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security or accidental disclosure
+    url: https://github.com/denisvitchevsky/past-simple/security/policy
+    about: Read the private reporting instructions before sharing any details.
+  - name: Installation, privacy and recovery
+    url: https://github.com/denisvitchevsky/past-simple/blob/main/docs/USAGE.md
+    about: Start here for setup, backups and restoring a private project.
