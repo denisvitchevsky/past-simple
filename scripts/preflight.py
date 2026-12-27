@@ -66,7 +66,9 @@ def main():
     cwd = Path.cwd().resolve()
     require(cwd != Path.home() and cwd != base and base not in cwd.parents, 'Choose a dedicated private project outside the skill.')
     if any((p/'.git').exists() for p in (cwd,*cwd.parents)):
-        print('Git workspace detected. Prefer a private folder outside Git. Check tracked files and backup locations.')
+        require(not args.install and not args.check_host,
+                'Choose a private folder outside Git. Backups and private exports are blocked here.')
+        print('Git workspace detected. Move the whole project outside Git before backup or export.')
     host_check(args.host, cwd, args.check_host)
     if args.check_host:
         return

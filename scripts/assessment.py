@@ -110,6 +110,7 @@ def assess(j,lead,plan,worker):
             required(plan,k)
     tasks={t['id']:t for t in j.all('tasks') if t['lead']==lead['id']}
     require(all(t['state']=='closed' for t in tasks.values()),'Settle pending work first')
+    require(not any(t.get('review_needed') for t in tasks.values()),'Review flagged tickets first')
     log=[e for e in j.all('events') if e['lead']==lead['id'] and e['ticket'] in tasks]
     events={e['id']:e for e in log if e['outcome']!='cancelled'}
     fresh=[]

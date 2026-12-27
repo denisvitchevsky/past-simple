@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.17 · 28 December 2026
+
+Repair ticket review and local edits after closing a session. Allow cited evidence on pending tickets after expiry. Improve short-name screening, reject Git workspaces at setup and clarify the import contract. Keep ten automatic snapshots per project and avoid redundant review revisions. Existing schema 2 journals need no migration. Upgrade all workers together.
+
 ## 0.1.0-rc.16 · 28 December 2026
 
 Add Claude Code setup and recovery, an offline workspace check and guidance for hosted environments. Validate the packaged skill with Claude Code in CI and check the bundled grill-me attribution. Existing journals need no migration.

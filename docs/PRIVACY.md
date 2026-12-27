@@ -19,7 +19,7 @@ Keep each family in a separate folder you control. Use a location outside Git, s
 Use an explicit allowlist of approved fields and deceased people. Review source titles, relationship endpoints, narrative fragments and dates for indirect identification. Keep private reports, the database, backups, DNA material, research dashboard and original scans separate. Default to a fresh sanitized HTML export. Any new content invalidates the prior review.
 
 1. Check the actual file, including hidden HTML, scripts, JSON, links, embedded data, local paths, filenames, attributes and translations. Inspect images and metadata, or exclude the images. Verify that loading the file needs no external requests.
-2. Run the available share check. Search for known private names, aliases, identifiers and addresses locally without exposing them as command arguments. Inspect what the automated check might miss, including information about living relatives in a deceased person's profile.
+2. Run the available share check. Search for known private names, aliases, identifiers and addresses locally without exposing them as command arguments. Review initials and one- or two-letter names manually, including former names. For several scripts with word breaks the automated check matches these as whole tokens, including punctuation-separated initials. It can miss names embedded inside longer strings. Inspect what the automated check might miss, including information about living relatives in a deceased person's profile.
 3. Open the candidate offline and test navigation. If anything remains uncertain, keep it private and state what still needs review. A passing scan cannot establish consent or guarantee anonymity.
 
 ## Corrections and removal

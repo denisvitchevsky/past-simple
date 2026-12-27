@@ -56,12 +56,14 @@ def invalidate(j,kind,i,extra=()):
             seen.add(key)
             todo.append(key)
             o=records[key]
+            before=o.copy()
             o.update(review_needed=True,public=False)
             if key[0]=='leads':
                 o.pop('assessment',None)
             if key[0]=='leads' and o.get('state') in ('resolved','exhausted'):
                 o.update(state='ready',worker='',reason=f'Recheck after change to {kind}:{i}')
-            j.save(key[0],o)
+            if o!=before:
+                j.save(key[0],o)
 
 
 def put(j,kind,obj,insert=False):
@@ -239,7 +241,8 @@ def reserve(j,lead,obj,worker,proof=None):
     if 'repeat' in obj:
         required(obj,'repeat')
     require(lead['state']=='active' and lead.get('worker')==worker,'Claim lead with this worker first')
-    require(not lead.get('review_needed'),'Recheck flagged lead before reserving')
+    require(not lead.get('review_needed') and not any(t.get('review_needed') and t['lead']==lead['id']
+            for t in j.all('tasks')),'Recheck flagged lead and tickets before reserving')
     require(lead.get('dry',0)<3,'Review after three inconclusive searches')
     t=dict(id=uid(),lead=lead['id'],query=obj['query'],worker=worker,state='open',started=stamp(),repeat=obj.get('repeat',''))
     if any(k in obj for k in ('source','side','start','end','step')):
@@ -355,11 +358,13 @@ def recount(j,lead):
     lead['dry']=dry
 
 
-def ranked(j):
+def ranked(j,flagged=None):
+    if flagged is None:
+        flagged={t['lead'] for t in j.all('tasks') if t.get('review_needed')}
     scores={'value':2,'discrimination':2,'accessibility':1,'reliability':1,'effort':-1}
     rows=[]
     for lead in j.all('leads'):
-        if lead['state']!='ready' or lead.get('dry',0)>=3 or lead.get('review_needed'):
+        if lead['id'] in flagged or lead['state']!='ready' or lead.get('dry',0)>=3 or lead.get('review_needed'):
             continue
         vals=lead.get('scores',{})
         if not isinstance(vals,dict):

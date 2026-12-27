@@ -26,6 +26,12 @@ next
 
 The three modes are guided, independent and persistent. A start can have an offset-aware ISO deadline via --deadline and a plain text research question via --focus FILE. A persistent setting records intent. It cannot change the host runtime.
 
+## Local edits
+
+When a confirmed project is closed, use `put` or `load` for family memories and cite testimony as such. Local `preserve`, `merge`, `split`, `review` and `correct` also work. Rebuild with `html` and verify with `html --check`. These operations leave the session closed. External searches, task reservations and formal imports still require an authorized session. Before the first launch use `draft` instead.
+
+At a deadline stop new work. Settle an existing ticket with its current owner and revision using `complete`. Include only sources cited in the observations and claims or relationships supported by those sources. Keep additional material for later review. Finish the session.
+
 The following input illustrates a new project. Use it only as a structural example. Include memories and relationships only when supplied. Mark living status false only when known. Link every summary date to a cited claim. Save originals under genealogy-journal/Research/ when authorized. Attachment fields use paths like Research/item01.jpg relative to the journal.
 
 ```json
@@ -94,6 +100,8 @@ Substitute the returned task ID for TICKET. After interruption use `get tasks TI
 - After three inconclusive searches or three checkpoints on one open task, follow the [lead assessment](exhaustion.md). Settle pending work before `assess L1 FILE`. Use `review L1 FILE` with a plain text rationale only for evidence or import review flags. It cannot reset the search counter. Use `reopen L1` when the blocker clears or new evidence appears.
 
 ## Revise and deliver
+
+After a dependency changes, settle open tickets and check affected records. Run `review LEAD FILE` with the rationale for the lead and its closed tickets, including older tickets flagged after a previous review. This leaves observations and dependent claims flagged for individual review.
 
 Use `correct EVENT_ID FILE` to revise an observation with outcome, result, sources where needed and change_reason. Inspect previous versions with history. Check related claims, dependent leads, publication flags and any change in coverage. Re-evaluate conclusions before clearing review flags.
 

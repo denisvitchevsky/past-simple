@@ -249,20 +249,35 @@ class Journal:
             return 'research'
         return 'closed' if self.db.execute('SELECT 1 FROM runs LIMIT 1').fetchone() else 'awaiting_launch'
 
-    def require_active(self):
+    def require_active(self, *, settling=False):
         require(self.confirmed(), 'Confirm the current intake before new research.')
         run = self.active()
         require(run, 'Start a session first.')
-        if run.get('deadline'):
-            require(dt.datetime.fromisoformat(run['deadline']) > dt.datetime.now(dt.timezone.utc), 'Deadline passed. Settle and finish.')
+        expired=bool(run.get('deadline') and dt.datetime.fromisoformat(run['deadline']) <= dt.datetime.now(dt.timezone.utc))
+        require(settling or not expired, 'Deadline passed. Settle and finish.')
+        return expired
 
-    def snapshot(self):
+    def snapshot(self, *, automatic=False):
         require(not self.db.in_transaction, 'Snapshot requires committed data')
-        path = safe(self.root, 'snapshots/' + stamp()[:19].replace(':','-') + '-' + uid() + '.sqlite3')
+        name=stamp()[:19].replace(':','-')+'-'+uid()+'.sqlite3'
+        path=safe(self.root,'snapshots/'+name)
         path.parent.mkdir(exist_ok=True)
         with contextlib.closing(connect(path)) as copy:
             self.db.backup(copy)
             validate_db(copy)
+        if automatic:
+            # Serialize publication. A partial copy can never displace a verified one.
+            with self.transaction():
+                prefix='auto-'+identifier(self.meta('project'))+'-'
+                pattern=re.compile(re.escape(prefix)+r'([0-9]{12})-[a-f0-9]{32}[.]sqlite3')
+                previous=sorted(p for p in path.parent.iterdir()
+                                if pattern.fullmatch(p.name) and not p.is_symlink() and p.is_file())
+                seq=int(pattern.fullmatch(previous[-1].name)[1])+1 if previous else 1
+                target=safe(self.root,path.with_name(f'{prefix}{seq:012d}-{uid()}.sqlite3'))
+                path.rename(target)
+                path=target
+                for old in previous[:-9]:
+                    safe(self.root,old).unlink(missing_ok=True)
         return path
 
 

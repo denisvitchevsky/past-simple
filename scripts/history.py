@@ -13,7 +13,7 @@ FIELDS = {
 
 
 def annotate(j, data):
-    runs = [(start, end, run, json.loads(settings).get('after_seq'))
+    runs = [(start, end, run, json.loads(settings))
             for start, end, run, settings in j.db.execute(
                 'SELECT started,ended,id,settings FROM runs ORDER BY started,id')]
     starts = [r[0] for r in runs]
@@ -33,10 +33,12 @@ def annotate(j, data):
         index = bisect_right(starts, when) - 1
         tick = dict(seq=seq, when=when)
         if index >= 0:
-            start, end, run, after = runs[index]
-            # A legacy stamp has only second precision. Leave ambiguous entries ungrouped.
+            start, end, run, settings = runs[index]
+            # Closed edits can occur in the same second as finish.
+            after, through = settings.get('after_seq'), settings.get('through_seq')
             started = seq > after if after is not None else when > start
-            if started and (not end or when <= end):
+            within = seq <= through if through is not None else not end or when < end
+            if started and within:
                 tick['session'] = run
         if old is None:
             row['history'] = dict(added=tick)

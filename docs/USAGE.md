@@ -54,6 +54,8 @@ py -3 "C:\Tools\past-simple\scripts\preflight.py" --install
 py -3 "C:\Tools\past-simple\scripts\work.py" --help
 ```
 
+Setup and the workspace check refuse Git worktrees, including nested folders. Move an existing project intact outside Git before backup or export. Check cloud sync settings yourself because setup cannot reliably detect them.
+
 The preflight creates `genealogy-journal/` in the current directory. It reports INTERVIEW or RESUME. Hand control back to the agent to follow [intake](../references/intake.md) or [the journal guide](../references/journal.md). If local execution is unavailable, keep a private draft of answers and ask for a research plan. No database or interactive reference exists until setup succeeds.
 
 ## Exploring the results
@@ -67,7 +69,7 @@ You can use any language, script or mixture in the interview and family records.
 Use [exchange procedures](EXCHANGE.md) for portable backups, restore and format limits. In this section each command fragment follows the quoted absolute path to scripts/work.py with the appropriate Python launcher. Use project-relative file names. Stop other writers first. Use trusted backups from the same project.
 
 - **Routine backup.** Use `backup before-update.zip` with a fresh filename and verify a restore in a new folder. For example, run `restore before-update.zip trial` to create a new trial/ folder with its own genealogy-journal/. Verify the restored project from inside trial/ using check and status. Keep the ZIP private. It contains the database, intake and managed Research files. Preserve originals stored elsewhere separately. Keep at least one verified copy outside the working folder.
-- **Before changing the database.** Use `snapshot` and keep the returned location. Snapshots contain only SQLite data. They cannot recover the interview or scanned documents.
+- **Before changing the database.** Use `snapshot` and keep the returned location. The journal keeps the ten newest verified automatic snapshots for this project. Manual snapshots, migration copies and older unmarked files are outside rotation. Redaction still removes snapshots. Distinct record revisions are retained for provenance and former-name checks. Repeated flags without a change do not add revisions. Snapshots contain only SQLite data. They cannot recover the interview or scanned documents.
 - **Interrupted work.** Use `resume` and inspect open tasks before retrying a command. When the database passes `check`, rebuild derived files with `refresh` and regenerate the HTML. Never infer that a transaction failed from garbled terminal output.
 - **Missing or changed interview.** Preserve the current files. Restore the agreed INTAKE.md from a matching backup, or reconstruct and reconfirm the scope with the user before any new research. Do not authorize work from a blank draft.
 - **Damaged database.** Stop all workers. Preserve a complete copy of the folder including any SQLite sidecars. Prefer a verified full backup restored separately. For database-only recovery, identify the newest valid snapshot in this project’s genealogy-journal/snapshots/ directory and work in an isolated copy. Run `recover FILE` with the snapshot path. Check `check` and `status`, reconcile newer changes and outstanding work, then regenerate the outputs. Retain the original until the result has been verified. Never delete database sidecars to force a restore.

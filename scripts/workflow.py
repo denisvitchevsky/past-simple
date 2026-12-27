@@ -54,7 +54,17 @@ def complete(j,ticket,worker,obj,load):
     require(isinstance(rows,list) and rows and type(release) is bool,'Supply observations and boolean release')
     require(set(obj)<={'request_id','task_rev','observations','release','records'},'Unknown completion field')
     if obj.get('records') is not None:
-        j.require_active()
+        if j.require_active(settling=True):
+            # Settlement is limited to the evidence returned for this reservation.
+            records=obj['records']
+            require(isinstance(records,dict) and set(records)<={'sources','claims','relations'},
+                    'After deadline only settle cited sources and their evidence')
+            cited={sid for row in rows for sid in row.get('sources',[])}
+            for kind,items in records.items():
+                for item in items if isinstance(items,list) else [items]:
+                    require(item['id'] in cited if kind=='sources' else
+                            bool(item.get('sources')) and set(item['sources'])<=cited,
+                            'Only records cited in the pending observations may be settled')
         load(j,obj['records'],True)
     rev=task['_rev']
     events=[]
@@ -137,8 +147,11 @@ def resume(j,limit,queries):
     confirmed=j.confirmed()
     expired=bool(run.get('deadline') and dt.datetime.fromisoformat(run['deadline'])<=dt.datetime.now(dt.timezone.utc))
     leads=j.all('leads')
-    ready=ranked(j)
-    review=[x['id'] for x in leads if needs_review(x)]
+    # A pre-RC17 journal can have unresolved task flags on an otherwise clear lead.
+    tasks=j.all('tasks')
+    flagged={t['lead'] for t in tasks if t.get('review_needed')}
+    review=[x['id'] for x in leads if needs_review(x) or x['id'] in flagged]
+    ready=ranked(j,flagged)
     assess=[x['id'] for x in leads if x['state'] in ('active','ready') and x.get('dry',0)>=3]
     pending=[]
     owners={}
@@ -146,7 +159,7 @@ def resume(j,limit,queries):
         entry=json.loads(v)
         if 'owner' in entry:
             owners.setdefault(entry['owner'],[]).append(k[6:])
-    for task in j.all('tasks'):
+    for task in tasks:
         if task['state']!='open':
             continue
         info={k:task[k] for k in ('id','lead','worker','_rev','source','side','cursor','step','end') if k in task}

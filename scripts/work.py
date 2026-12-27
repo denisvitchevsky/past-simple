@@ -169,6 +169,32 @@ def publish_data(data):
     return out
 
 
+def check_private_names(data,body):
+    names=set(data.get('protected_names',[]))
+    private=protected(data)
+    for p in data['people']:
+        if p.get('merged_into',p['id']) in private:
+            names.update(strings([p['name'],p.get('aliases',[]),p.get('translations',{})]))
+    compact='\n'.join(normalized_name(line) for line in body.split('\n'))
+    short=False
+    for name in names:
+        key=normalized_name(name)
+        if not key:
+            continue
+        # Scripts without reliable word breaks retain the conservative substring check.
+        spaced={'LATIN','CYRILLIC','GREEK','HEBREW','ARABIC','ARMENIAN','GEORGIAN'}
+        if len(key)<=2 and all(unicodedata.name(c,'').split(' ')[0] in spaced for c in key):
+            # Match initials and split spellings, without matching inside ordinary words.
+            short=True
+            pattern=r'(?<![^\W_])'+r'[\W_]*'.join(key)+r'(?![^\W_])'
+            match=re.search(pattern,body)
+        else:
+            match=key in compact
+        require(not match,'Possible current or former living name. Review privately.')
+    if short:
+        print('Review initials and short names manually in all public text before sharing.',file=sys.stderr)
+
+
 def public_page(data,lang,context):
     import render
     selected=publish_data(data)
@@ -178,15 +204,7 @@ def public_page(data,lang,context):
     body=folded('\n'.join(strings(json.loads(raw))))
     require(not re.search(r'(?i)(?:https?://|file:|www\.|(?:research|genealogy-journal|snapshots)[/\\]|\.\.[/\\]|/users/|/home/|[a-z]:\\|[\w.+-]+@[\w.-]+\.|\d{3}-\d{2}-\d{4})',body),
             'Sharing blocked. Inspect public text for private links, paths, email or identifiers.')
-    norm=normalized_name
-    body='\n'.join(norm(line) for line in body.split('\n'))
-    private=protected(data)
-    for name in data.get('protected_names',[]):
-        require(not norm(name) or norm(name) not in body,'Possible former living name. Review privately.')
-    for p in data['people']:
-        if p.get('merged_into',p['id']) in private:
-            for name in strings([p['name'],p.get('aliases',[]),p.get('translations',{})]):
-                require(not norm(name) or norm(name) not in body, 'Possible living name in public text. Review privately.')
+    check_private_names(data,body)
     return page
 
 
@@ -409,7 +427,10 @@ def command(j,a):
             if lead['state']=='active':
                 lead.update(state='ready',worker='')
                 j.save('leads',lead)
-        j.db.execute('UPDATE runs SET ended=? WHERE ended IS NULL',(stamp(),))
+        run=j.active()
+        run_id=run.pop('id')
+        run['through_seq']=j.db.execute('SELECT COALESCE(MAX(seq),0) FROM versions').fetchone()[0]
+        j.db.execute('UPDATE runs SET ended=?,settings=? WHERE id=?',(stamp(),encode(run),run_id))
         return 'Session closed'
     if cmd=='refresh' and a.recount:
         from research import recount
@@ -496,7 +517,8 @@ def command(j,a):
                 render.build(data,a.lang,focus=a.focus,scope=a.scope,compact=a.compact))
         require(not a.focus and not a.compact and a.scope=='full' and a.lang=='en','Display options require PDF')
         return exchange.export_data(data,a.format,output_file(a.file))
-    if cmd!='release':
+    local_edit=cmd in ('put','load','merge','split','correct','preserve','review')
+    if cmd!='release' and not (local_edit and j.phase()=='closed'):
         j.require_active()
     if cmd=='preserve':
         from media import preserve
@@ -524,8 +546,10 @@ def command(j,a):
         correct(j,a.id,json.loads(read(a.file)))
         return 'Correction saved'
     lead=j.one('leads',a.lead)
-    pending=any(t['lead']==a.lead and t['state']=='open' for t in j.all('tasks'))
+    tickets=[t for t in j.all('tasks') if t['lead']==a.lead]
+    pending=any(t['state']=='open' for t in tickets)
     if cmd=='claim':
+        require(not any(t.get('review_needed') for t in tickets),'Review flagged tickets first')
         require(lead['state']=='ready' and not lead.get('review_needed') and lead.get('dry',0)<3,'Already claimed, awaiting review or unavailable')
         lead.update(state='active',worker=identifier(a.worker))
     elif cmd=='release':
@@ -538,8 +562,15 @@ def command(j,a):
         require(lead.get('state')!='active' or lead.get('worker')==a.worker,'Review requires current owner')
         why=read(a.file).strip()
         require(why and not pending,'Settle first and provide review rationale')
-        require(lead.get('review_needed') or lead['state']=='review',
+        # Older journals may have an already reviewed lead with flagged tickets.
+        tasks=[t for t in tickets if t.get('review_needed')]
+        require(tasks or lead.get('review_needed') or lead['state']=='review',
                 'Use assess for a change of strategy. Review only clears evidence flags.')
+        for task in tasks:
+            require(task['state']=='closed','Settle open tickets before review')
+            task.pop('review_needed')
+            j.save('tasks',task)
+        # Individual observations and dependent claims still need separate review.
         lead.update(reason=why,review_needed=False)
         if lead['state']=='review':
             lead['state']='ready'
@@ -602,7 +633,7 @@ def main():
             try:
                 refresh(j)
                 if a.cmd in ('start','finish') or hasattr(a,'purge'):
-                    j.snapshot()
+                    j.snapshot(automatic=True)
             except Exception as err:
                 print('Committed. Derived files or snapshot unavailable. Run refresh and snapshot. '+str(err),file=sys.stderr)
         return result
