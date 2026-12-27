@@ -1,5 +1,14 @@
 name: Past Simple checks
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      apple_silicon:
+        description: Run macOS checks on Apple silicon
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -7,7 +16,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest, windows-latest]
+        os:
+          # Hosted Arm jobs can time out before starting. Keep Arm available manually.
+          - ${{ inputs.apple_silicon && 'macos-latest' || 'macos-15-intel' }}
+          - ubuntu-latest
+          - windows-latest
         python: ['3.9', '3.12', '3.14']
         # Ubuntu 26.04 lacks a setup-python build for 3.9.
         exclude:
@@ -18,8 +31,8 @@ jobs:
             python: '3.9'
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -v
@@ -28,8 +41,8 @@ jobs:
   claude:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - name: Validate the packaged skill with Claude Code
