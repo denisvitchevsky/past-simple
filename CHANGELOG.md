@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.6 · 27 December 2026
+
+Use a brief, project-specific invitation for family memories. Keep the detailed intake checklist private.
+
 ## 0.1.0-rc.5 · 27 December 2026
 
 The interview follows the user’s language and welcomes mixed scripts. Viewer localization is a separate choice.

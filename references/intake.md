@@ -34,10 +34,16 @@ At the limit, move to review. Put researchable gaps on the lead list and optiona
 
 Map the open choices. Ask the questions that can be answered now, in the user's language. Number them across rounds. Wait for replies before asking dependent questions. Reuse clear answers and distinguish an omitted number from assent. Offer a default for decisions so “yes” works. For recollections ask open questions without suggested names, dates or answers. “Unknown”, “approximate”, “skip” and “stop” are valid.
 
-Adapt this first round. Omit settled questions.
+For the family account, use just this short invitation in the user’s language, once, if needed.
+
+> Tell me whatever seems relevant to this project. Names, dates, places and occupations are all helpful.
+
+Leave it at that. No bullets, subquestions, prescribed starting person or request to cover each relative. Save questions about a particular detail or its source for a later round when useful.
+
+The following is a private planning checklist. Never read it out as a questionnaire. Omit settled questions.
 
 1. **Aim.** Who should we start with, and what do you most want to learn? Suggest a single question about a known relative. Offer ancestry, biography, a mystery, historical context, reconnection, preservation or a combination. Ask which goal wins when they compete.
-2. **Memory.** What do you remember about them? Names in any script, places, relatives, approximate dates and stories are helpful. Who told you? How certain do you feel? Invite initials for living people.
+2. **Memory.** Use the short invitation above. Privately organize volunteered spellings, family ties, dates, stories, attribution and uncertainty.
 3. **Starting material.** What have you already checked? Which materials can I use? Recommend supplied files and free public records. Ask about existing subscription access only where useful. Explain that access depends on provider rules and installed tools.
 4. **Limits.** What should stay private or out of scope? Recommend a private project, external searches limited to deceased people and a warning before sensitive findings. Offer direct reporting, advance warning or topic exclusions. No outreach.
 5. **Output.** Who is the reference for? Ask about preferred languages for written content only if unclear. Discuss menu translations separately when configuring the viewer. Recommend a private interactive tree with sources and uncertainty visible. Keep maps and historical context off unless selected.
