@@ -110,11 +110,12 @@ Use `merge ID INTO` only after documenting the identity argument. The display gr
 ```
 audit --limit 20
 check
-refresh
+finish
 html
 html --check
-finish
 ```
+
+Settle pending tickets before closing. Skip `finish` for an interim delivery or an already closed session. Closing releases claims and refreshes the queue, so always build and verify after closing. Use `refresh` separately only for recovery.
 
 The viewer controls support en, ru or he. Keep interview and record languages independent of this setting. If the preferred interface is unavailable, explain that limitation at export and agree on a fallback. Private options persist. Enable --maps and --context only when requested. Use --once for temporary settings. Never edit generated HTML. See [repeatable builds](../docs/USAGE.md#repeatable-html-builds). A sharing candidate requires explicit public flags on approved records and living=false for people. Approve fields via put after inspection. Imported public flags are discarded. Generate with `html --public`, run `share-check genealogy-journal/sharing-candidate.html`, then inspect offline. Never send. For backups, imports or exchange losses see [exchange](../docs/EXCHANGE.md). For corruption or interrupted setup see [recovery](../docs/USAGE.md#backup-and-recovery). End with a concise update and the first useful unresolved check.
 

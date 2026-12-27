@@ -94,7 +94,8 @@ def preserve(j,base,obj,load):
     require(ext,'Expected an original PDF, JPEG, PNG, GIF or WebP')
     value=digest(path)
     dest=safe(j.root,'Research/Originals/'+value+ext)
-    for row in j.all('sources'):
+    candidates=[] if dest.exists() else j.all('sources')
+    for row in candidates:
         for item in [row,*row.get('attachments',[])]:
             if item.get('sha256')==value and item.get('path'):
                 existing=safe(j.root,item['path'])
@@ -112,7 +113,7 @@ def preserve(j,base,obj,load):
             with path.open('rb') as f,dest.open('xb') as out:
                 created=True
                 shutil.copyfileobj(f,out)
-        require(digest(dest)==value,'Stored file differs from original')
+        # load verifies the final file against this staged digest before registration.
         source.update(path=dest.relative_to(j.root).as_posix(),sha256=value,permission=obj['permission'])
         load(j,dict(sources=[source]),True)
     except BaseException:

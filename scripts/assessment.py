@@ -12,6 +12,28 @@ def normalized(text):
     return ' '.join(text.casefold().split())
 
 
+def strategies(j,lead_id,limit,offset):
+    """Page distinct methods newest first, keeping evidence and plans local."""
+    require(1<=limit<=50 and offset>=0,'Use limit 1–50 and a nonnegative offset')
+    j.one('leads',lead_id)
+    seen=set()
+    rows=[]
+    for seq,raw in j.db.execute("SELECT seq,body FROM versions WHERE kind='leads' AND id=? ORDER BY seq DESC",(lead_id,)):
+        row=json.loads(raw)
+        plan=row.get('assessment') or {}
+        for text in (plan.get('next'),plan.get('strategy'),row.get('next') if not plan else None):
+            key=normalized(text) if text else ''
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            if len(seen)<=offset:
+                continue
+            if len(rows)==limit:
+                return dict(methods=rows,next_offset=offset+limit)
+            rows.append(dict(seq=seq,method=text[:180]+('…' if len(text)>180 else '')))
+    return dict(methods=rows,next_offset=None)
+
+
 def check_next(j,lead,plan,observations):
     required(plan,'next')
     proposed=normalized(plan['next'])
@@ -29,7 +51,7 @@ def check_next(j,lead,plan,observations):
     require(observations,'No new completed observations to reassess')
 
 
-def collection_keys(j,event):
+def collection_keys(get_source,event):
     # Use registered upstream sources when available. A second index of one
     # original does not supply another independent collection.
     keys=set()
@@ -38,8 +60,12 @@ def collection_keys(j,event):
         while True:
             require(sid not in seen,'Cyclic source origin')
             seen.add(sid)
-            source=j.one('sources',sid)
+            source=get_source(sid)
             require(not source.get('review_needed'),'Check the flagged source before relying on it')
+            # A second citation, crop reference or transcription can share the same original.
+            for page in [source,*source.get('attachments',[])]:
+                if page.get('sha256'):
+                    keys.add(('file',page['sha256']))
             if not source.get('origin'):
                 keys.add(('sources',sid))
                 break
@@ -47,6 +73,31 @@ def collection_keys(j,event):
     if event.get('source'):
         keys.add(('archives',event['source']))
     return keys
+
+
+def distinct_collections(get_source,checked):
+    roots=[(e['ticket'],collection_keys(get_source,e)) for e in checked]
+    return any(a!=b and x and y and x.isdisjoint(y) for a,x in roots for b,y in roots)
+
+
+def audit_collections(data):
+    """Recheck older closures without changing the journal or opening media."""
+    events={row['id']:row for row in data['events']}
+    sources={row['id']:row for row in data['sources']}
+    for lead in data['leads']:
+        if lead['state']!='exhausted':
+            continue
+        route=lead.get('assessment',{}).get('avenues',{}).get('collections',{})
+        if route.get('status')!='searched':
+            continue
+        try:
+            observations=[events[i] for i in route.get('events',[])]
+            checked=[e for e in observations if e['lead']==lead['id'] and e['outcome'] in CHECKED]
+            if distinct_collections(sources.__getitem__,checked):
+                continue
+        except (KeyError,ValueError):
+            pass
+        yield lead['id']+' reopen and verify independent collections'
 
 
 def question(j,plan,events,tasks,log):
@@ -76,8 +127,7 @@ def question(j,plan,events,tasks,log):
         checked=[events[i] for i in ids if events[i]['outcome'] in CHECKED]
         require(checked,'A searched avenue needs a checked observation for '+key)
         if key=='collections':
-            roots=[(e['ticket'],collection_keys(j,e)) for e in checked]
-            require(any(a!=b and x and y and x.isdisjoint(y) for a,x in roots for b,y in roots),
+            require(distinct_collections(lambda sid:j.one('sources',sid),checked),
                     'Cite separate searches of distinct collections or explain the missing comparison')
     if 'promising' in states:
         return 'ready',used

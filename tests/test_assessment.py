@@ -158,3 +158,91 @@ class Assessment(unittest.TestCase):
         self.call('correct',event,'-',obj=dict(_rev=e['_rev'],change_reason='Verified on corrected page',
                   outcome='no-match',sources=['S'],result='Rechecked'))
         self.assertEqual(self.assess(self.plan(event)),'exhausted')
+
+    def test_same_bytes_different_citations(self):
+        for key in ('X','Y'):
+            path='Research/'+key+'.pdf'
+            (self.root/path).write_bytes(b'%PDF- same scan')
+            self.call('put','sources','-',obj=dict(id=key,title='Volume '+key,kind='original',locator='p1',path=path))
+        self.call('put','sources','-',obj=dict(id='Copy',title='Index',kind='index',locator='1',origin='Y'))
+        first=self.check('scan',sources=['X'])
+        second=self.check('transcription',sources=['Copy'])
+        p=self.plan(first)
+        p['avenues']['collections']=dict(status='searched',events=[first,second],reason='Different IDs')
+        self.assess(p,False)
+        import contextlib
+        j=test_core.Journal(self.root)
+        with contextlib.closing(j.db),j.transaction():
+            j.save('leads',dict(j.one('leads','A'),state='exhausted',assessment=p))
+        self.assertIn('A reopen and verify independent collections',self.call('audit'))
+        self.assertEqual(self.lead()['state'],'exhausted')
+        self.call('reopen','A')
+        third=self.check('other',sources=['S'])
+        p['_rev']=self.lead()['_rev']
+        p['avenues']['collections']['events'].append(third)
+        self.assertEqual(self.assess(p),'exhausted')
+
+    def test_redact_observation(self):
+        event=self.check('record')
+        other=self.check('another')
+        ticket=json.loads(self.call('get','events',event))['ticket']
+        self.assess(self.plan(event))
+        self.call('finish')
+        self.call('redact','events',event,'--confirm',ok=False)
+        preview=json.loads(self.call('redact','events',event))
+        self.assertEqual(preview['reopen_leads'],['A'])
+        self.assertEqual(preview['clear_ticket_links'],[ticket])
+        self.assertEqual(self.lead()['state'],'exhausted')
+        self.call('redact','events',event,'--confirm')
+        self.assertEqual(self.lead()['state'],'ready')
+        self.assertTrue(self.lead()['review_needed'])
+        self.assertNotIn('assessment',self.lead())
+        self.assertNotIn(event,self.call('history','leads','A'))
+        self.assertNotIn(event,self.call('history','tasks',ticket))
+        self.assertIn(other,self.call('get','events'))
+        self.call('check')
+
+    def test_legacy_missing_event(self):
+        import contextlib
+        import sqlite3
+        event=self.check('legacy')
+        self.assess(self.plan(event))
+        self.call('finish')
+        with contextlib.closing(sqlite3.connect(self.root/'research.sqlite3')) as db,db:
+            for table in ('items','versions'):
+                db.execute("DELETE FROM "+table+" WHERE kind='events' AND id=?",(event,))
+        self.call('check',ok=False)
+        self.call('redact','events',event)
+        self.call('redact','events',event,'--confirm')
+        self.call('check')
+        self.assertTrue(self.lead()['review_needed'])
+
+    def test_old_assessment_only(self):
+        old=self.check('old')
+        ticket=json.loads(self.call('get','events',old))['ticket']
+        self.pivot()
+        self.check('new')
+        self.pivot('Second alternative')
+        self.call('finish')
+        before=self.lead()
+        preview=json.loads(self.call('redact','tasks',ticket))
+        self.assertEqual(preview['reopen_leads'],[])
+        self.call('redact','tasks',ticket,'--confirm')
+        self.assertEqual(self.lead(),before)
+        self.assertNotIn(old,self.call('history','leads','A'))
+        self.call('check')
+
+    def test_strategy_pages(self):
+        for i in range(4):
+            self.check(str(i))
+            self.pivot('New test '+str(i))
+        page=json.loads(self.call('strategies','A','--limit','2'))
+        self.assertEqual(page['next_offset'],2)
+        more=json.loads(self.call('strategies','A','--offset','2'))
+        methods=[r['method'] for r in page['methods']+more['methods']]
+        self.assertEqual(methods[0],'New test 3')
+        self.assertEqual(len(methods),len(set(methods)))
+        self.assertIn('New test 0',methods)
+        self.assertIsNone(more['next_offset'])
+        self.call('strategies','A','--limit','51',ok=False)
+        self.call('strategies','A','--offset','-1',ok=False)

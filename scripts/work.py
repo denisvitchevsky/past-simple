@@ -40,7 +40,7 @@ def args():
     for name,fields in {
         'resume':'','begin':'lead file','complete':'ticket file','asset':'ticket file',
         'preserve':'file','draft':'file','confirm':'','start':'','finish':'','status':'','refresh':'','audit':'','check':'',
-        'snapshot':'','recover':'file','migrate':'','history':'type id','put':'type file',
+        'snapshot':'','recover':'file','migrate':'','history':'type id','strategies':'lead','put':'type file',
         'load':'file','get':'type','lookup':'file','find':'term','next':'','merge':'id into','split':'id',
         'redact':'type id','claim':'lead','release':'lead','review':'lead file','assess':'lead file',
         'reserve':'lead file','progress':'ticket file','record':'ticket file',
@@ -61,6 +61,9 @@ def args():
             sub.add_argument('--worker',default='main')
         if name=='refresh':
             sub.add_argument('--recount',action='store_true')
+        if name=='strategies':
+            sub.add_argument('--limit',type=int,default=5)
+            sub.add_argument('--offset',type=int,default=0)
         if name=='resume':
             sub.add_argument('--limit',type=int,default=5)
             sub.add_argument('--queries',action='store_true')
@@ -322,14 +325,32 @@ def load(j,raw,insert):
     return count
 
 
+def event_links(kind,row):
+    # Back-references must not create lead → ticket → event → lead deletion cycles.
+    if kind=='leads':
+        plan=row.get('assessment') or {}
+        yield from plan.get('events',[])
+        for route in plan.get('avenues',{}).values():
+            yield from route.get('events',[])
+        if row.get('review_through'):
+            yield row['review_through']
+    elif kind=='tasks':
+        if row.get('checkpoint'):
+            yield row['checkpoint']
+        yield from row.get('complete',{}).get('result',{}).get('events',[])
+
+
 def redaction(j,a):
-    require(j.db.execute('SELECT 1 FROM items WHERE kind=? AND id=? UNION ALL SELECT 1 FROM versions WHERE kind=? AND id=?',
-                         (a.type,a.id,a.type,a.id)).fetchone(), 'Unknown record')
+    known=j.db.execute('SELECT 1 FROM items WHERE kind=? AND id=? UNION ALL SELECT 1 FROM versions WHERE kind=? AND id=?',
+                       (a.type,a.id,a.type,a.id)).fetchone()
     require(not j.active(),'Finish before redaction')
     targets={(a.type,a.id)}
     edges={}
+    backrefs={}
     for k,i,b in j.db.execute("SELECT kind,id,body FROM items"):
         row=json.loads(b)
+        for event in event_links(k,row):
+            backrefs.setdefault(event,set()).add((k,i))
         links=references(k,row)
         for ref in links:
             edges.setdefault(ref,set()).add((k,i))
@@ -341,8 +362,19 @@ def redaction(j,a):
                 queue.append(child)
     # A corrected item may once have referred to the subject. Remove just
     # those superseded versions, preserving its new unrelated conclusion.
-    historical=[(seq,k,i) for seq,k,i,b in j.db.execute('SELECT seq,kind,id,body FROM versions')
-                if (k,i) not in targets and references(k,json.loads(b)).intersection(targets)]
+    removed={i for k,i in targets if k=='events'}
+    revise=set()
+    for event in removed:
+        revise.update(backrefs.get(event,()))
+    revise.difference_update(targets)
+    historical=[]
+    for seq,k,i,b in j.db.execute('SELECT seq,kind,id,body FROM versions ORDER BY seq'):
+        if (k,i) in targets:
+            continue
+        row=json.loads(b)
+        if references(k,row).intersection(targets) or removed.intersection(event_links(k,row)):
+            historical.append((seq,k,i))
+    require(known or (a.type=='events' and (revise or historical)),'Unknown record')
     focuses={i:json.loads(s) for i,s in j.db.execute('SELECT id,settings FROM runs')
              if json.loads(s).get('focus')}
     paths=[p for p in j.root.glob('*.html') if p.name in ('reference.html','sharing-candidate.html')]
@@ -355,6 +387,8 @@ def redaction(j,a):
     clear_view=('people',view['focus']) in targets
     preview=dict(clear_private_focus=clear_view,historical_only=historical,clear_all_session_focus=sorted(focuses),records=sorted(targets),remove_versions=True,files=sorted(p.name for p in paths),
                  warning=message,version=j.db.execute('SELECT max(seq) FROM versions').fetchone()[0])
+    preview['reopen_leads']=sorted(i for k,i in revise if k=='leads')
+    preview['clear_ticket_links']=sorted(i for k,i in revise if k=='tasks')
     fingerprint=hashlib.sha256(encode(preview).encode()).hexdigest()
     if not a.confirm:
         j.meta('redaction_preview',fingerprint)
@@ -366,9 +400,30 @@ def redaction(j,a):
     for i,settings in focuses.items():
         settings['focus']=''
         j.db.execute('UPDATE runs SET settings=? WHERE id=?',(encode(settings),i))
+    for kind,i in sorted(revise):
+        row=j.one(kind,i)
+        if kind=='leads':
+            for key in ('assessment','review_through','dependency'):
+                row.pop(key,None)
+            row.update(state='ready',worker='',review_needed=True,public=False,
+                       reason='Evidence removed',next='Review remaining evidence before continuing')
+        else:
+            if row.get('checkpoint') in removed:
+                row.pop('checkpoint')
+            result=row.get('complete',{}).get('result',{})
+            if removed.intersection(result.get('events',[])):
+                result.update(events=[e for e in result['events'] if e not in removed],redacted=True)
+        j.save(kind,row)
     j.db.executemany('DELETE FROM versions WHERE seq=?',[(seq,) for seq,_,_ in historical])
     for table in ('items','versions'):
         j.db.executemany(f'DELETE FROM {table} WHERE kind=? AND id=?',sorted(targets))
+    from research import recount
+    for i in preview['reopen_leads']:
+        lead=j.one('leads',i)
+        before=lead.get('dry')
+        recount(j,lead)
+        if lead['dry']!=before:
+            j.save('leads',lead)
     validate_db(j.db)
     j.meta('redaction_preview','')
     a.purge=paths
@@ -449,20 +504,33 @@ def command(j,a):
     if cmd=='next':
         return ranked(j.all('leads'),flagged_leads(j.all('tasks')))[:10]
     if cmd=='audit':
-        issues=audit(projection(j.data()))
+        from assessment import audit_collections
+        data=projection(j.data())
+        issues=audit(data)
+        issues.extend(audit_collections(data))
         if a.limit is None:
             return issues
         require(a.limit>0,'Limit must be positive')
         return dict(count=len(issues),issues=issues[:a.limit])
     if cmd=='check':
         validate_db(j.db)
+        events={i for i, in j.db.execute("SELECT id FROM items WHERE kind='events'")}
+        for kind in ('leads','tasks'):
+            for row in j.all(kind):
+                for event in event_links(kind,row):
+                    require(event in events,f'Missing observation {event}. Inspect redaction preview before repair.')
+        hashes={}
+        def checked(path):
+            file=safe(j.root,path)
+            if file not in hashes:
+                hashes[file]=digest(file)
+            return hashes[file]
         for k in ('sources','people'):
             for row in j.all(k):
                 for page in row.get('attachments',[]) if k=='sources' else []:
-                    require(digest(safe(j.root,page['path']))==page['sha256'],'Changed page '+row['id'])
+                    require(checked(page['path'])==page['sha256'],'Changed page '+row['id'])
                 if row.get('sha256'):
-                    path=safe(j.root,row.get('path') or row.get('photo'))
-                    require(digest(path)==row['sha256'], 'Changed attachment '+row['id'])
+                    require(checked(row.get('path') or row.get('photo'))==row['sha256'], 'Changed attachment '+row['id'])
         return 'Database and registered file digests verified'
     if cmd=='redact':
         return redaction(j,a)
@@ -470,16 +538,22 @@ def command(j,a):
         require(a.limit>0,'Limit must be positive')
         if a.id:
             return j.one(a.type,a.id)
-        rows=j.all(a.type)
-        if a.lead:
-            rows=[r for r in rows if r.get('lead')==a.lead]
-        if a.state:
-            rows=[r for r in rows if r.get('state')==a.state]
-        if a.recent:
-            rows.reverse()
-        if len(rows)>a.limit:
-            print(f'Showing {a.limit} of {len(rows)}. Increase --limit.',file=sys.stderr)
-        return rows[:a.limit]
+        order='DESC' if a.recent else 'ASC'
+        rows=[]
+        count=0
+        for body, in j.db.execute('SELECT body FROM items WHERE kind=? ORDER BY rowid '+order,(a.type,)):
+            row=json.loads(body)
+            if (a.lead and row.get('lead')!=a.lead) or (a.state and row.get('state')!=a.state):
+                continue
+            count+=1
+            if count<=a.limit:
+                rows.append(row)
+        if count>a.limit:
+            print(f'Showing {a.limit} of {count}. Increase --limit.',file=sys.stderr)
+        return rows
+    if cmd=='strategies':
+        from assessment import strategies
+        return strategies(j,a.lead,a.limit,a.offset)
     if cmd=='history':
         return [dict(seq=s,stamp=t,record=json.loads(b)) for s,t,b in
                 j.db.execute("SELECT seq,stamp,body FROM versions WHERE kind=? AND id=? ORDER BY seq",(a.type,a.id))]
@@ -634,7 +708,7 @@ def main():
                     path.unlink()
                 except OSError:
                     print('Records removed. Manual cleanup required for '+path.name,file=sys.stderr)
-        if a.cmd not in ('resume','asset','get','next','lookup','find','audit','status','history','check','coverage','share-check','export','html'):
+        if a.cmd not in ('resume','asset','get','next','lookup','find','audit','status','history','strategies','check','coverage','share-check','export','html'):
             try:
                 refresh(j)
                 if a.cmd in ('start','finish') or hasattr(a,'purge'):

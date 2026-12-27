@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.18 · 28 December 2026
+
+Shorter intake and resume instructions, paged strategy history, fewer file reads and lower history memory use. Verify HTML after closing. Reject duplicate scans as independent collections. Preview and clear stale observation references during redaction. Existing schema 2 journals need no migration. Run `audit` to check previously exhausted leads for duplicate sources and run `check` for missing observations.
+
 ## 0.1.0-rc.17 · 28 December 2026
 
 Repair ticket review and local edits after closing a session. Allow cited evidence on pending tickets after expiry. Improve short-name screening, reject Git workspaces at setup and clarify the import contract. Keep ten automatic snapshots per project and avoid redundant review revisions. Existing schema 2 journals need no migration. Upgrade all workers together.

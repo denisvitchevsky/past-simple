@@ -22,7 +22,7 @@ Confirm scope and current access before each use. Prefer [permitted structured r
 
 Use page, front or back consistently. Identify OCR by engine and settings in version. For an index page, use a stable digest of the exact query, filters, sort and cursor in item. Never save credentials or signed URLs. A permission label records the current basis for reuse and cannot authorize a request.
 
-- **fetch** — The assigned worker alone retrieves the item. If permitted, save it under genealogy-journal/Research/. Register the local source with its path, title, kind, locator and access date via put. Repeat the same asset command with source_id added to the key object to link the verified file.
+- **fetch** — The assigned worker alone retrieves the item. If retention is permitted, [stage and preserve](#keep-the-original) supported originals once. For other formats save under genealogy-journal/Research/ and register path, title, kind, locator and access date with `put`. Repeat the same asset command with source_id added to the key object to link the verified file.
 - **pending** — The current ticket already owns this item. Check for a local copy, then register it or abandon the claim. Do not replay a download blindly.
 - **wait** — Continue other authorized work. Let the original worker finish or resume its open ticket. Do not fetch a second copy.
 - **reuse** — Inspect the returned source ID and verify permission, edition, transcription settings and digest. If anything changed, resolve the mismatch first. Reuse never proves another person was searched for.

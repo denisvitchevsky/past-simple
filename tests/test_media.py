@@ -64,3 +64,24 @@ class Media(unittest.TestCase):
         self.assertEqual(first['path'],second['path'])
         self.assertEqual(path.read_bytes(),(self.root/first['path']).read_bytes())
         self.call('check')
+
+    def test_preserve_reads_and_tamper(self):
+        import contextlib
+        from unittest.mock import patch
+        from media import preserve
+        from work import load
+        from store import Journal, digest
+        self.start()
+        (self.base/'scan.pdf').write_bytes(b'%PDF- synthetic')
+        source=dict(title='Record',kind='original',accessed='today',locator='p1')
+        j=Journal(self.root)
+        with contextlib.closing(j.db):
+            for key in ('first','second'):
+                with patch('media.digest',wraps=digest) as stage, patch('research.digest',wraps=digest) as stored, j.transaction():
+                    result=preserve(j,self.base,dict(file='scan.pdf',permission='synthetic',source=dict(source,id=key)),load)
+                    self.assertEqual((stage.call_count,stored.call_count),(1,1))
+            (self.root/result['path']).write_bytes(b'%PDF- modified')
+            with self.assertRaises(ValueError),j.transaction():
+                preserve(j,self.base,dict(file='scan.pdf',permission='synthetic',source=dict(source,id='third')),load)
+            self.assertIsNone(j.one('sources','third',True))
+        self.call('check',ok=False)

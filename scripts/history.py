@@ -30,7 +30,9 @@ def annotate(j, data):
         row = rows[pair]
         current = json.loads(body)
         old = previous.get(pair)
-        previous[pair] = current
+        # Keep comparison fields only, never whole transcriptions or attachment lists.
+        previous[pair] = {field:current[field] for field in (*FIELDS[kind].split(),'change_reason')
+                          if field in current}
         index = bisect_right(starts, when) - 1
         tick = dict(seq=seq, when=when)
         if index >= 0:

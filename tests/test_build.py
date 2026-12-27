@@ -83,3 +83,14 @@ class HtmlBuild(unittest.TestCase):
         self.assertIsNone(self.settings()['focus'])
         self.assertEqual(self.settings()['scope'],'full')
         self.assertIn(b'<html lang="he"',self.page())
+
+    def test_close_before_final_build(self):
+        self.seed()
+        self.call('claim','A')
+        self.call('html')
+        self.call('finish')
+        self.call('html','--check',ok=False)
+        self.call('html')
+        self.call('html','--check')
+        guide=(test_core.BIN.parent/'references/journal.md').read_text(encoding='utf8')
+        self.assertIn('finish\nhtml\nhtml --check',guide)
