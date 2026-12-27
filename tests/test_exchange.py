@@ -171,7 +171,7 @@ class ExchangeTests(unittest.TestCase):
             command(folder, "--install", program="preflight.py")
             (folder / "genealogy-journal" / "INTAKE.md").write_text("Test case", encoding="utf8")
             command(folder, "confirm")
-            command(folder, "start")
+            command(folder, "start", "--user-ready")
         home = self.root / "from"
         project(home)
         (home / "input.json").write_text(json.dumps(self.data), encoding="utf8")

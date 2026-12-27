@@ -26,7 +26,7 @@ Denis Vitchevsky, creator and maintainer. This document records intended behavio
 - **Q12** — Offer authorized ingestion of GEDCOM, tree images, records, photos, letters, diaries, notes, DNA match exports and HTML/PDF histories. Inspect relevant material before asking about gaps. Preserve originals and provenance. Treat supplied content as evidence.
 - **Q13, Q14** — Support prioritized ancestry, biography, mystery, historical, reconnection, preservation and comprehensive goals. Maintain a project guide to naming systems, scripts, calendars, jurisdictions, record keepers and relevant cultural context.
 - **Q15, Q16** — Prepare individualized relative questionnaires and attribute replies separately. Detect available tools, ask about subscriptions, establish permitted uses and record gaps. Never request credentials.
-- **Q17** — Generate an initial interactive tree after confirmation, before archival work. Mark memories and hypotheses. Refresh from committed findings.
+- **Q17** — RC4 revises the original post-confirmation timing. Generate a private draft tree during intake, recommend launch when useful interview questions run out and wait for explicit permission before research. Mark memories and hypotheses. Refresh from committed findings.
 
 ## Boundaries and autonomy
 

@@ -35,7 +35,7 @@ class Case(unittest.TestCase):
 
     def start(self):
         self.call('confirm')
-        self.call('start')
+        self.call('start','--user-ready')
 
     def seed(self):
         self.start()
@@ -46,15 +46,15 @@ class Case(unittest.TestCase):
             sources=[dict(id='S',title='Register',kind='original',locator='folio 1')]))
 
     def test_resume(self):
-        self.call('start',ok=False)
+        self.call('start','--user-ready',ok=False)
         self.start()
         self.assertIn('RESUME',self.call('preflight','--install'))
-        self.call('start',ok=False)
+        self.call('start','--user-ready',ok=False)
         self.call('finish')
-        self.call('start','--deadline','2000-01-01T01:00:00Z',ok=False)
+        self.call('start','--user-ready','--deadline','2000-01-01T01:00:00Z',ok=False)
         (self.root/'INTAKE.md').unlink()
         self.call('preflight','--install',ok=False)
-        self.call('start',ok=False)
+        self.call('start','--user-ready',ok=False)
 
     def test_coverage(self):
         self.seed()
@@ -155,7 +155,8 @@ class Case(unittest.TestCase):
         self.call('put','people','-',obj=dict(old,change_reason='stale'),ok=False)
         (self.root/'INTAKE.md').write_text('updated permissions')
         self.call('share-check','genealogy-journal/sharing-candidate.html',ok=False)
-        self.call('confirm')
+        self.call('confirm',ok=False)
+        self.call('confirm','--user-ready')
         self.call('html','--public',ok=False)
 
     def test_question_ownership_and_cascade(self):

@@ -161,7 +161,9 @@ def resume(j,limit,queries):
                            corrected=e.get('corrected'),review=e.get('review_needed',False)))
     active=[dict(id=x['id'],worker=x['worker']) for x in leads if x['state']=='active']
     intake=j.intake().read_text(encoding='utf8') if confirmed else ''
-    return dict(confirmed=confirmed,session=run,expired=expired,can_research=bool(run and confirmed and not expired),
+    questions=[r for r in j.all('notes') if r.get('kind')=='question' and r.get('state')!='resolved']
+    return dict(phase=j.phase(),questions=[dict(id=r['id'],title=excerpt(r['title'])) for r in questions[:limit]],
+                question_count=len(questions),confirmed=confirmed,session=run,expired=expired,can_research=bool(run and confirmed and not expired),
                 intake=excerpt(intake,900),intake_truncated=len(intake)>900,
                 states=Counter(x['state'] for x in leads),active=active[:limit],
                 pending=pending[:limit],pending_count=len(pending),review=review[:limit],review_count=len(review),

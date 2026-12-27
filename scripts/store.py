@@ -237,6 +237,13 @@ class Journal:
         path = self.intake()
         return path.is_file() and self.meta('confirmed') == digest(path)
 
+    def phase(self):
+        if not self.confirmed():
+            return 'interview'
+        if self.active():
+            return 'research'
+        return 'closed' if self.db.execute('SELECT 1 FROM runs LIMIT 1').fetchone() else 'awaiting_launch'
+
     def require_active(self):
         require(self.confirmed(), 'Confirm the current intake before new research.')
         run = self.active()

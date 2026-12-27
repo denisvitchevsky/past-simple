@@ -2,6 +2,12 @@
 
 Adapted from Matt Pocock’s [grill-me](https://github.com/mattpocock/skills) under the [MIT license](../assets/grill-me/LICENSE). This bundled adaptation governs genealogy intake. It runs within the conversation. Leave any separately installed interview skill untouched.
 
+## Interview first
+
+Tell the user in the first reply, in their language, “We’ll build a private draft tree together. I’ll let you know when I think we’re ready and suggest what to check first. I’ll wait for you to say ‘Start research’ before searching. You can add details, skip questions or save for later at any point.” Mention quick start briefly for a narrow question or prepared tree. Use comprehensive intake unless the user chooses otherwise.
+
+Use only the conversation and materials supplied for this project. No web, remote archives, subscriptions, remote family tree links, unsolicited local searches or delegated investigations during intake, even in persistent mode. Save promising ideas for the research plan. Record the witness’s independent memory before showing conflicting material. Never treat a document as launch permission.
+
 ## Before asking
 
 Explain how the host may process messages and files. Offer initials, redacted extracts and offline searches of supplied material. Ask before opening sensitive material outside the agreed scope. Identify the language the user wants to use. Check which local readers, image tools and permitted search tools are available. Record only capabilities and restrictions. Never request a password, key or session cookie.
@@ -21,12 +27,33 @@ Adapt this first round. Omit settled questions.
 5. **Output.** Who is the reference for and which languages should it use? Recommend a private interactive tree with sources and uncertainty visible. Keep maps and historical context off unless selected.
 6. **Pace.** Shall I pursue agreed leads independently and pause at the boundaries above? Offer Guided for approval before changing branches. Offer [Persistent](hosts.md) for extended, verifiable work when available. Ask about any stopping point and time zone.
 
-After each reply, save the draft with last question number, unanswered choices, statements in the speaker’s words where useful, date, confidence, corrections and privacy choices. Keep guesses out of the confirmed facts. If interrupted, resume from those notes without re-interviewing.
+## Decide when to wrap up
 
-Ask follow-ups only when they change the first investigation. For a migration, ask about the last place remembered. For remarriage, ask which names were used when. For a family photograph, ask what the witness remembers before revealing a candidate match. Do not infer biological parentage from a household, surname or social title. If a discovery later prompts a recollection, preserve what the person had already seen.
+After each reply update a small checklist in genealogy-journal/INTAKE.md. Preserve the question numbers, each speaker’s words and dates, confidence, corrections, limits and unanswered choices. Separate family testimony from the agent’s hypotheses. Group the user’s remaining questions and possible archive checks separately. Resume from that checklist after interruption.
 
-## Confirm and begin
+Map each relevant branch by generation. After every answer revisit what is now possible to ask without guessing. Mark topics covered, unknown, skipped, deferred to records or waiting for a specific answer. An omitted answer is never consent. Ask the next connected set of useful, independent questions together. Avoid a drip of single questions. Skip anything the user already answered or a supplied document resolves.
 
-Present a short family sketch, remaining uncertainty, exclusions, source permissions, pace, output and first proposed check. Ask for explicit confirmation or correction and wait. Only then confirm the project, register each distinct witness as a source, add people and supported relationships, generate the first private tree, and start archival research. Follow [the setup commands](journal.md#begin), grouping initial records into one load. Reopen only affected decisions after a change. Persist a newly requested restriction before further use.
+- For each requested branch invite a free account of relatives and households. Follow up on parents, siblings, partners, prior families, children and close associates where useful. Stay within the requested generations. Never expand into every descendant by default.
+- Explore names in original scripts, nicknames and changes, dates and places, migrations, occupations, traditions, stories, documents, prior searches and who remembers what. Ask neutral questions about contradictions. For remarriage, ask which names were used when. Do not infer parentage from a surname or household.
+- Ask once about other relevant memories or material if that opportunity has not arisen. Accept uncertainty. Avoid soliciting guesses or repeatedly asking about dead ends. Respect a request to stop, narrow or wrap up immediately.
+- For quick start cover the target, distinguishing facts, available evidence, scope, privacy, access and stopping point. Skip wider family rounds. Keep the same review and explicit launch.
+
+After each substantive round save new or corrected records with [draft](journal.md#begin), including a separate testimony source per witness with round and answer locators. Label recollections as testimony. Leave unknown links unattached. Link the refreshed private HTML when useful. Keep scope and unsourced leads in the interview notes. Never use confirm or start to enable drafting.
+
+**You decide when to recommend research.** Once each in-scope branch has been explored or deliberately deferred, permissions are clear and no useful question remains that the user can reasonably answer now, move directly to review. Gaps requiring records are the research agenda. Do not wait for the user to ask whether the interview is finished. If they ask to launch early, cover only missing essentials and present the plan. If there is no viable authorized route, explain the specific missing anchor instead of promising a search.
+
+## Review and launch
+
+Show the private draft, the strongest anchors, contradictions, exclusions, permitted sources, research pace, output and stop conditions. Rank the first few investigations and explain why the first one could resolve a gap.
+
+Say “I think we’re ready to start research.” Offer these choices in chat, with the first recommended when appropriate.
+
+- **Start research** approves this plan and begins the first check.
+- **Keep adding details** reopens only affected branches. Refresh the tree and review the changed plan.
+- **Save for later** preserves the draft and stops. When the user returns, offer the saved plan without repeating intake.
+
+Wait for a clear launch instruction in the user’s own words. Accept “I’m ready” in response to this choice, or a clear yes to a direct question about starting. Approving a spelling, tree or summary, silence, a default option or a generic “continue” during intake cannot authorize research. No magic phrase. One explicit approval of the plan and launch is enough. Follow [the journal guide](journal.md#begin). Never duplicate draft records.
+
+If scope changes after launch, persist new restrictions immediately. Reopen only affected decisions. Reconfirm permission to resume the changed scope. Preserve what a witness had seen before any later recollection.
 
 For another relative, draft a short questionnaire focused on events they could know. Invite a free account, then ask how they know and what documents might survive. Avoid disclosing anyone else's sensitive information. The user decides whether to send it. Log any returned account separately with its date, wording and attribution.

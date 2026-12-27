@@ -39,7 +39,7 @@ def args():
     commands=p.add_subparsers(dest='cmd',required=True)
     for name,fields in {
         'resume':'','begin':'lead file','complete':'ticket file','asset':'ticket file',
-        'confirm':'','start':'','finish':'','status':'','refresh':'','audit':'','check':'',
+        'draft':'file','confirm':'','start':'','finish':'','status':'','refresh':'','audit':'','check':'',
         'snapshot':'','recover':'file','migrate':'','history':'type id','put':'type file',
         'load':'file','get':'type','lookup':'file','find':'term','next':'','merge':'id into','split':'id',
         'redact':'type id','claim':'lead','release':'lead','review':'lead file',
@@ -51,6 +51,8 @@ def args():
         sub=commands.add_parser(name,allow_abbrev=False)
         for field in fields.split():
             sub.add_argument(field,**({'choices':KINDS} if field=='type' else {}))
+        if name in ('start','confirm'):
+            sub.add_argument('--user-ready',action='store_true',help='Only after explicit permission to begin research')
         if name=='start':
             sub.add_argument('--mode',choices=['guided','independent','persistent'],default='independent')
             sub.add_argument('--deadline')
@@ -77,7 +79,7 @@ def args():
         if name=='coverage':
             sub.add_argument('--runs',action='store_true')
             sub.add_argument('--side',choices=['front','back','page'],default='page')
-        if name in ('html','export'):
+        if name in ('html','export','draft'):
             sub.add_argument('--focus')
             sub.add_argument('--scope',choices=['full','person','branch'],default='full')
             sub.add_argument('--compact',action='store_true')
@@ -93,7 +95,7 @@ def handoff(j):
     queued=ranked(j)
     tasks=[t for t in j.all('tasks') if t['state']=='open']
     active_leads=[x['id'] for x in j.all('leads') if x['state']=='active']
-    return dict(confirmed=j.confirmed(),session=active,active_leads=active_leads,
+    return dict(phase=j.phase(),confirmed=j.confirmed(),session=active,active_leads=active_leads,
                 pending=[{k:v for k,v in t.items() if k not in ('query','repeat','begin')} for t in tasks],
                 next=[x['id'] for x in queued[:10]],ready=len(queued))
 
@@ -209,7 +211,8 @@ def html(j,a):
             if lead.get('dry',0)>=3 or lead['state']=='review':
                 lead['review_needed']=True
         data['leads'].sort(key=lambda row:order.get(row['id'],len(order)))
-        page=render.build(projection(data),a.lang,a.maps,a.context,focus=a.focus,scope=a.scope,compact=a.compact)
+        page=render.build(projection(data),a.lang,a.maps,a.context,focus=a.focus,scope=a.scope,
+                          compact=a.compact,draft=j.phase() in ('interview','awaiting_launch'))
     path=safe(j.root,'sharing-candidate.html' if a.public else 'reference.html')
     atomic(path,page)
     return str(path)+(' • Human review required before sharing.' if a.public else '')
@@ -301,11 +304,24 @@ def command(j,a):
         if cmd=='complete':
             return workflow.complete(j,a.ticket,a.worker,obj,load)
         return workflow.asset(j,a.ticket,a.worker,obj)
+    if cmd=='draft':
+        require(not j.db.execute('SELECT 1 FROM runs LIMIT 1').fetchone(),
+                'Draft is for the initial interview only. Inspect resume for existing research.')
+        obj=json.loads(read(a.file))
+        require(isinstance(obj,dict) and obj,'Supply interview records')
+        for rows in obj.values():
+            for row in rows if isinstance(rows,list) else [rows]:
+                require(isinstance(row,dict) and not row.get('public'),'Interview drafts are private')
+        load(j,obj,False)
+        j.meta('confirmed','')
+        a.public=a.context=a.maps=False
+        return html(j,a)
     if cmd=='confirm':
         text=j.intake().read_text(encoding='utf8').strip()
         from preflight import DRAFT
         require(text and text!=DRAFT.strip() and any(x.strip() and not x.startswith('#') for x in text.splitlines()),'Complete interview first')
         if j.meta('confirmed') and not j.confirmed():
+            require(not j.active() or a.user_ready,'Wait for explicit permission to resume the changed scope')
             for kind in ('people','claims','relations','sources'):
                 for obj in j.all(kind):
                     if obj.get('public'):
@@ -315,6 +331,7 @@ def command(j,a):
         j.meta('confirmed_at',stamp())
         return 'Confirmed'
     if cmd=='start':
+        require(a.user_ready,'Wait for the user to explicitly start research before using --user-ready')
         require(j.confirmed() and not j.active(),'Confirm intake or resume the open session')
         end=''
         if a.deadline:

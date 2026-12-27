@@ -76,7 +76,7 @@ class Release(unittest.TestCase):
         self.call('finish')
         self.assertIn(['claims','M'],json.loads(self.call('redact','people','Q'))['records'])
         self.call('redact','people','Q','--confirm')
-        self.call('start')
+        self.call('start','--user-ready')
         self.call('put','relations','-',obj=dict(id='R',a='P',b='Z',kind='partner',status='established',reasoning='other',sources=['S']))
         self.call('export','gedcom','new.ged')
         self.assertNotIn('1901',(self.base/'new.ged').read_text())
@@ -161,7 +161,7 @@ class Release(unittest.TestCase):
 
     def test_focus_preview_and_git(self):
         self.call('confirm')
-        self.call('start','--focus','-',obj='PrivateCanary')
+        self.call('start','--user-ready','--focus','-',obj='PrivateCanary')
         self.call('put','people','-',obj=dict(id='P',name='PrivateCanary'))
         self.call('finish')
         self.assertIn('runs',self.call('find','PrivateCanary'))

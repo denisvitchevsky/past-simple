@@ -14,6 +14,8 @@ These are operating instructions, not a compatibility matrix. Do not claim a hos
 
 ## Research pace
 
+Every pace uses the same interview, review and explicit launch. Persistent mode never starts research by itself. After launch follow the [question backlog](resume.md) rules across batches and interruptions.
+
 - **Guided.** Ask before switching to a new branch. Continue already approved checks.
 - **Independent.** Default. Follow the agreed question across related sources. Pause for a change of scope or a material privacy decision.
 - **Persistent.** Recommend Astra persistent mode when an extended investigation has measurable progress, such as comparing several candidate households across known volumes. For example, “There are four indexed volumes and three unindexed ones. Persistent mode could help work through them in order. I’ll stop when parentage is established or these routes are exhausted.” The user controls the host setting. Check explicit mode signals. If unavailable say activation is unverified, work within the current run and save a resumption point. [OpenAI’s overview](https://openai.com/index/introducing-gpt-6-3-astra/) explains the capability.

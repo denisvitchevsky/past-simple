@@ -6,13 +6,20 @@ Use short opaque IDs made of ASCII letters, digits, dots, hyphens and underscore
 
 ## Begin
 
-After preflight, edit genealogy-journal/INTAKE.md as the interview progresses. Confirm only after the user has approved the summarized scope. Any change to that file requires renewed confirmation. If an active session exists, inspect pending work instead of starting a second one.
+After preflight, edit genealogy-journal/INTAKE.md as the interview progresses. Before the first session use `draft FILE` with the mixed object below, or `draft - --lang he` for stdin. This saves records and refreshes private reference.html in one command. Send only additions or full replacements with current _rev and a fresh change_reason for edits. No public flags. If no facts are available yet, keep notes in INTAKE.md. Save supplied originals locally with permission. Defer formal imports until launch. A changed draft needs new approval.
+
+Confirm only after the user has approved the summarized scope. Use --user-ready only after explicit permission to launch the reviewed plan. It records the agent’s attestation. The program cannot verify a conversation. During an active session use `confirm --user-ready` only after renewed permission for a changed scope. Any change to that file requires renewed confirmation. If an active session exists, inspect pending work instead of starting a second one.
 
 ```
-status
+draft initial.json
+resume
+```
+
+Wait for explicit launch, then run the following for the default pace.
+
+```
 confirm
-start --mode independent
-load initial.json
+start --user-ready --mode independent
 html
 next
 ```

@@ -53,6 +53,8 @@ def main():
             require(not j.meta('confirmed'), 'Missing confirmed intake. Restore it from a backup before resuming. Existing tasks can be settled.')
             atomic(j.intake(),DRAFT)
         print('RESUME' if j.confirmed() else 'INTERVIEW',root)
+        if j.phase() in ('interview','awaiting_launch'):
+            print('Research is paused. Offer Start research, Keep adding details or Save for later in chat.')
         if j.active():
             print('Session already open. Inspect status and pending tasks before continuing.')
 

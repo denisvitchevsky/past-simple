@@ -12,7 +12,7 @@ The agent interviews you, reads available sources and explains the evidence. Pyt
 
 1. Give a trusted agent this skill folder or its reviewed archive. Keep the entire directory together. Ask it to read [SKILL.md](SKILL.md) and install the skill using its normal local workflow.
 2. Open a new private folder for the family, outside the skill and any shared repository. Tell the agent whom to start with. No terminal knowledge is required.
-3. Confirm the research question, privacy choices and first lookup. Inspect the initial tree and correct any mistakes before expanding the search.
+3. Review the draft tree as it grows. The agent will recommend when to begin. Choose **Start research**, **Keep adding details** or **Save for later**. Ask for quick start to shorten intake.
 
 **Privacy first.** The local journal contains personal information. Your AI provider may receive prompts and files. Keep original documents and backups private. Review [privacy and sharing](docs/PRIVACY.md) before providing records.
 

@@ -52,7 +52,7 @@ def _select(data, public, maps, context):
                 continue
             if kind in ("claims", "notes") and row.get("kind") == "context" and not context:
                 continue
-            if kind == "notes" and row.get("kind") in ("interview", "context"):
+            if kind == "notes" and row.get("kind") in ("interview", "context", "question"):
                 continue  # Keep raw interviews and unsourced context out of the artifact.
             allowed = set(fields.split()) | {"id"}
             if not maps:
@@ -102,7 +102,7 @@ def _hash(value):
 
 
 def build(data, lang="en", maps=False, context=False, public=False,
-          focus=None, scope="full", compact=False):
+          focus=None, scope="full", compact=False, draft=False):
     """Render a private working reference or an explicitly approved public subset.
 
     The caller must vet free text before sharing and audit the returned artifact.
@@ -124,6 +124,14 @@ def build(data, lang="en", maps=False, context=False, public=False,
     # Keep settings separate so even a configured private focus cannot leak via
     # public metadata. Scope limits print output, not the data embedded in HTML.
     settings = _json(dict(focus=focus, scope=scope, compact=bool(compact)))
+    notice = ""
+    if draft and not public:
+        message = {
+            "en": "Private draft · Research is paused. In chat, say “Start research”, “Keep adding details” or “Save for later”.",
+            "ru": "Личный черновик · Поиск приостановлен. Напишите в чате «Начать поиск», «Добавить сведения» или «Сохранить на потом».",
+            "he": "טיוטה פרטית · המחקר מושהה. כתבו בצ׳אט ״להתחיל במחקר״, ״להוסיף פרטים״ או ״לשמור להמשך״.",
+        }[lang]
+        notice = f'<aside class="intake-notice">{message}</aside>'
     images = "'none'" if public else "'self' file:"
     policy = (f"default-src 'none'; img-src {images}; script-src 'sha256-{_hash(script)}'; "
               f"style-src 'sha256-{_hash(css)}'; base-uri 'none'; form-action 'none'; object-src 'none'")
@@ -139,7 +147,7 @@ def build(data, lang="en", maps=False, context=False, public=False,
 </head>
 <body data-public="{int(public)}" data-maps="{int(maps and not public)}">
 <noscript>JavaScript required · Включите JavaScript · יש להפעיל JavaScript</noscript>
-<header></header>
+{notice}<header></header>
 <main></main>
 <div id="paper"></div>
 <script id="family-data" type="application/json">{payload}</script>
