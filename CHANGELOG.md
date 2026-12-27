@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.8 · 27 December 2026
+
+Selecting a visible person updates the profile in place. Explicit centering changes the tree. Added trackpad pinch handling and same-tab source links. Keep generated references closed and reuse one authorized browser tab for research.
+
 ## 0.1.0-rc.7 · 27 December 2026
 
 Explain private tree entries, online searches and permitted access separately. Draft requests only. The user handles all outreach.

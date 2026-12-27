@@ -50,7 +50,7 @@ main {max-width:1900px;margin:auto;padding:1.35rem clamp(.85rem,3vw,3rem) 2.5rem
 .legend {font-size:.8rem;color:var(--muted);padding:.65rem 1rem;border-top:1px solid var(--edge);display:flex;gap:.6rem 1.2rem;flex-wrap:wrap}
 .key:before {content:'';display:inline-block;width:25px;margin-inline-end:.4rem;border-top:2px solid var(--line);vertical-align:middle}
 .key.uncertain:before {border-top:dashed 2px var(--amber)}
-.field {direction:ltr;overflow:auto;position:relative;height:clamp(420px,calc(100dvh - 260px),860px);cursor:grab;background:radial-gradient(var(--dot) .8px,transparent 1px) 0 0/16px 16px,var(--paper);scrollbar-color:var(--line) transparent}
+.field {overflow-anchor:none;direction:ltr;overflow:auto;position:relative;height:clamp(420px,calc(100dvh - 260px),860px);cursor:grab;background:radial-gradient(var(--dot) .8px,transparent 1px) 0 0/16px 16px,var(--paper);scrollbar-color:var(--line) transparent}
 .field.drag {cursor:grabbing;user-select:none}
 .stage {position:relative;overflow:hidden}
 .canvas {position:absolute;inset:0 auto auto 0;transform-origin:top left}
@@ -153,4 +153,16 @@ dialog.panel>select,dialog.panel>button,dialog.panel>label {display:block;width:
  .appendix img {max-height:60vh;max-width:100%;object-fit:contain}
  .citation {white-space:nowrap}
  dialog {display:none}
+}
+
+.sidebar {min-width:0;overflow-anchor:none}
+.sidebar .trail {margin:1rem 0 0}
+.node.focus {outline:2px solid var(--pine);outline-offset:2px}
+@media screen and (min-width:851px){
+  .sidebar {max-height:calc(clamp(420px,calc(100dvh - 260px),860px) + 7rem);overflow:auto;scrollbar-gutter:stable}
+}
+@media (prefers-reduced-motion:no-preference){
+  .node {transition:background-color .15s,border-color .15s}
+  .sidebar .profile {animation:reveal-profile .14s ease-out}
+  @keyframes reveal-profile {from{opacity:.65}to{opacity:1}}
 }

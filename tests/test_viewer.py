@@ -148,6 +148,14 @@ const assert=require("node:assert/strict");
 class Element {
   constructor(tag){this.tag=tag;this.events={};this.children=[];this.style={};this.dataset={}}
   append(...kids){this.children.push(...kids)}
+  prepend(...kids){this.children.unshift(...kids)}
+  get classList(){return {add:x=>this.className+=" "+x,remove:x=>this.className=this.className.split(" ").filter(k=>k!==x).join(" ")}}
+  getBoundingClientRect(){return {left:10,top:20}}
+  get clientWidth(){return 240}
+  get clientHeight(){return 200}
+  get offsetLeft(){return parseFloat(this.style.left)||0}
+  get offsetTop(){return parseFloat(this.style.top)||0}
+  focus(){}
   addEventListener(k,fn){this.events[k]=fn}
   replaceChildren(...kids){this.children=kids}
   remove(){}
@@ -160,10 +168,34 @@ class Element {
 }
 const window=new Element(),paper=new Element(),matchMedia=()=>({matches:false});
 const document={documentElement:{lang:"en",dataset:{}},body:new Element(),querySelector:()=>new Element(),
-  createElement:t=>new Element(t),getElementById:k=>k==="paper"?paper:{textContent:JSON.stringify(inputs[k])}};
+  createElementNS:(_,t)=>new Element(t),createElement:t=>new Element(t),getElementById:k=>k==="paper"?paper:{textContent:JSON.stringify(inputs[k])}};
 """
         checks = r"""
 assert.equal(selected,"P2");
+drawTree();
+const findClass=cls=>[...main.walk()].find(n=>n.className?.split(" ").includes(cls));
+const area=findClass("field"),canvas=findClass("canvas");
+let prevented=0;
+const gestureEvent={clientX:90,clientY:100,preventDefault(){prevented++},cancelable:true,deltaY:-30};
+area.events.wheel(gestureEvent);assert.equal(prevented,0);
+const initial=zoom;
+area.events.wheel({...gestureEvent,ctrlKey:true});assert(zoom>initial);
+const pinched=zoom;
+area.events.gesturestart(gestureEvent);
+area.events.gesturechange({...gestureEvent,scale:.8});
+assert.equal(zoom,pinched*.8);area.events.gestureend(gestureEvent);
+assert.equal(prevented,4);
+const before=[area.scrollLeft,area.scrollTop,zoom,...expanded];
+const cardButtons=[...canvas.walk()].filter(n=>n.className==="nodeMain");
+cardButtons[1].onclick();
+assert.notEqual(selected,"P2");
+assert.equal(findClass("canvas"),canvas);
+assert.equal(findClass("field"),area);
+assert.deepEqual([area.scrollLeft,area.scrollTop,zoom,...expanded],before);
+assert.equal(cardButtons[1]["aria-pressed"],"true");
+assert(findClass("profile").has(name(selected)));
+cardButtons[0].onclick();assert.equal(selected,"P2");
+assert.equal(anchor("record","https://example.org").target,undefined);
 assert.deepEqual([...citations.get("S1").people],["P1","P2","P3","P4"]);
 assert.equal(pathTo("P1","P4"),null);
 assert.deepEqual(pathTo("P1","P3").map(x=>x.label),["child","adopted"]);

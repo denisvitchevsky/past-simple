@@ -12,6 +12,7 @@ const dict = {
   sources:["Sources","Источники","מקורות"],research:["Research","Поиск","מחקר"],
   map:["Places","Места","מקומות"],theme:["Light / dark","Светлый / тёмный режим","בהיר / כהה"],
   print:["Print all profiles","Печать всех профилей","הדפסת כל הפרופילים"],
+  treeCenter:["Tree center","Центр дерева","מרכז העץ"],
   root:["Focus","В центре","במרכז"],reroot:["Center tree here","В центр дерева","מרכז העץ"],
   expand:["Expand","Развернуть","הרחבה"],collapse:["Collapse","Свернуть","צמצום"],
   fit:["Fit tree","Вместить","התאמה למסך"],zoom:["Zoom","Масштаб","תקריב"],
@@ -72,7 +73,7 @@ const dict = {
   inaccessible:["Inaccessible","Недоступно","לא נגיש"],unreadable:["Unreadable","Неразборчиво","לא קריא"],
   cancelled:["Cancelled","Отменено","בוטל"],step:["Step","Шаг","מרווח"],
   page:["Page","Страница","עמוד"],front:["Front","Лицевая сторона","צד קדמי"],back:["Back","Оборот","צד אחורי"],
-  connections:["Follow a name to show its direct links.","Нажмите на имя, чтобы открыть его связи.","בחרו שם כדי להציג את הקשרים הישירים."],
+  connections:["Select a name for details. Use + to expand.","Выберите имя для просмотра. Нажмите + для раскрытия.","בחרו שם לפרטים. לחצו על + להרחבה."],
 };
 const codes = ["en","ru","he"];
 const doc=document, root=doc.documentElement, main=doc.querySelector("main"), header=doc.querySelector("header");
@@ -80,7 +81,7 @@ const data=JSON.parse(doc.getElementById("family-data").textContent);
 const publicView=doc.body.dataset.public==="1", maps=doc.body.dataset.maps==="1";
 const options=JSON.parse(doc.getElementById("view-settings").textContent);
 let origin=options.focus??data.people[0]?.id;
-let lang=root.lang, page="tree", selected=origin, zoom=1, expanded=new Set([selected]);
+let lang=root.lang, page="tree", selected=origin, zoom=1, expanded=new Set([selected]),treeRoot=selected,selectCard=null;
 const t=k=>Object.hasOwn(dict,k)?dict[k][codes.indexOf(lang)]:String(k??"");
 const get=(r,key)=>r?.translations?.[lang]?.[key]??r?.[key]??"";
 const fmt=x=>Array.isArray(x)?x.join(" · "):String(x??"");
@@ -164,7 +165,11 @@ function badge(c){
   return el("span","badge"+(confirmed(c)?"":" maybe"),assessment(c));
 }
 function jump(id){
-  selected=id;expanded=new Set([id]);zoom=1;go("tree");
+  if(page==="tree"&&selectCard?.(id))return;
+  centerTree(id);
+}
+function centerTree(id){
+  treeRoot=selected=id;expanded=new Set([id]);zoom=1;go("tree");
 }
 function personLink(id){
   const b=button(name(id),()=>jump(id),"text");b.dir="auto";return b;
@@ -180,7 +185,7 @@ function safeLink(raw,local){
   return "";
 }
 function anchor(text,url){
-  const a=el("a","",text);a.href=url;a.target="_blank";a.rel="noopener noreferrer";return a;
+  const a=el("a","",text);a.href=url;a.rel="noopener noreferrer";return a;
 }
 function image(path,alt,cls){
   const img=el("img",cls);img.alt=alt;img.loading="lazy";img.onerror=()=>img.remove();img.src=path;return img;
@@ -290,7 +295,7 @@ function profile(p,print=false){
   facts("facts",c=>c.kind!=="context"&&confirmed(c));
   section("relationships",relatives.get(p.id),({id,label,r})=>{
     const box=detail(r,t(label)+" · "+name(id),print);
-    if(!print)box.append(button(t("reroot")+" → "+name(id),()=>jump(id),"text"));
+    if(!print)box.append(button(t("reroot")+" → "+name(id),()=>centerTree(id),"text"));
     return box;
   });
   facts("proposed",c=>c.kind!=="context"&&uncertain(c));
@@ -315,38 +320,60 @@ function drawTree(){
   legend.append(el("span","key",t("confirmed")),el("span","key uncertain",t("uncertain")),el("span","",t("connections")));
   fieldBox.tabIndex=0;fieldBox.setAttribute("role","region");fieldBox.setAttribute("aria-label",t("tree"));
   stage.append(canvas);fieldBox.append(stage);panel.append(bar,fieldBox,legend);
-  if(origin!==selected){
-    const trail=row(el("span","eyebrow",t("from")),personLink(origin));
-    trail.classList.add("trail");
-    const path=pathTo(origin,selected);
-    if(!path)trail.append(field(t("noPath")));
-    for(const edge of path){
-      const step=row(el("span","muted",(root.dir==="rtl"?"← ":"→ ")+t(edge.label)),badge(edge.r),personLink(edge.id));
-      trail.append(step);
+  const sidebar=el("div","sidebar"),cards=new Map();
+  function showProfile(){
+    const article=profile(people.get(selected));
+    if(origin!==selected){
+      const trail=row(el("span","eyebrow",t("from")),personLink(origin));
+      trail.classList.add("trail");
+      const path=pathTo(origin,selected);
+      if(!path)trail.append(field(t("noPath")));
+      for(const edge of path||[]){
+        trail.append(row(el("span","muted",(root.dir==="rtl"?"← ":"→ ")+t(edge.label)),badge(edge.r),personLink(edge.id)));
+      }
+      trail.append(button(t("pin"),()=>{origin=selected;showProfile()}));
+      article.prepend(trail);
     }
-    trail.append(button(t("pin"),()=>{origin=selected;go("tree")}));
-    main.append(trail);
+    if(selected!==treeRoot)article.prepend(button(t("reroot"),()=>centerTree(selected),"text"));
+    sidebar.replaceChildren(article);
+    sidebar.scrollTop=0;
   }
-  workspace.append(panel,profile(people.get(selected)));main.append(workspace);
+  selectCard=id=>{
+    if(!cards.has(id))return false;
+    if(id===selected)return true;
+    const previous=cards.get(selected);
+    previous?.card.classList.remove("focus");
+    previous?.b.setAttribute("aria-pressed","false");
+    selected=id;
+    const current=cards.get(id);
+    current.card.classList.add("focus");
+    current.b.setAttribute("aria-pressed","true");
+    showProfile();
+    return true;
+  };
+  showProfile();
+  workspace.append(panel,sidebar);main.append(workspace);
   bar.append(button(t("people")+" · "+people.size,()=>go("people")),el("span","grow"),
     button("−",()=>resize(zoom/1.2),"icon",t("zoom")+" −"),scale,
     button("+",()=>resize(zoom*1.2),"icon",t("zoom")+" +"),
     button(t("fit"),()=>resize(fit())));
   let width,height,fx,fy;
   const fit=()=>Math.min(1,fieldBox.clientHeight/height,fieldBox.clientWidth/width);
-  function resize(amount,center=false){
+  function resize(amount,center=false,point=null){
     const w=fieldBox.clientWidth,h=fieldBox.clientHeight;
-    const cx=center?fx:(fieldBox.scrollLeft+w/2-canvas.offsetLeft)/zoom;
-    const cy=center?fy:(fieldBox.scrollTop+h/2-canvas.offsetTop)/zoom;
+    const [px,py]=point||[w/2,h/2];
+    const cx=center?fx:(fieldBox.scrollLeft+px-canvas.offsetLeft)/zoom;
+    const cy=center?fy:(fieldBox.scrollTop+py-canvas.offsetTop)/zoom;
     zoom=Math.min(2.5,Math.max(Math.min(.2,fit()),amount));scale.textContent=Math.round(zoom*100)+"%";
     stage.style.width=Math.max(w,width*zoom)+"px";stage.style.height=Math.max(h,height*zoom)+"px";
     canvas.style.left=Math.max(0,(w-width*zoom)/2)+"px";canvas.style.top=Math.max(0,(h-height*zoom)/2)+"px";
     canvas.style.transform="scale("+zoom+")";
-    fieldBox.scrollLeft=cx*zoom+canvas.offsetLeft-w/2;
-    fieldBox.scrollTop=cy*zoom+canvas.offsetTop-h/2;
+    fieldBox.scrollLeft=cx*zoom+canvas.offsetLeft-px;
+    fieldBox.scrollTop=cy*zoom+canvas.offsetTop-py;
   }
   function renderGraph(initial=false){
-    const layers=new Map(),nodes=new Map([[selected,{id:selected,level:0,label:"root"}]]);
+    cards.clear();
+    const layers=new Map(),nodes=new Map([[treeRoot,{id:treeRoot,level:0,label:"treeCenter"}]]);
     // Scope expansion to this focus. Deduplicate ancestors and stop at cycles.
     for(const n of nodes.values()){
       if(!layers.has(n.level))layers.set(n.level,[]);
@@ -358,6 +385,7 @@ function drawTree(){
         nodes.set(link.id,{...link,level:n.level+delta,via:n.id});
       }
     }
+    if(!nodes.has(selected)){selected=treeRoot;showProfile()}
     const top=Math.min(...layers.keys()),bottom=Math.max(...layers.keys());
     width=Math.max(...[...layers.values()].map(l=>l.length))*206+24;
     height=(bottom-top+1)*188+20;
@@ -369,12 +397,14 @@ function drawTree(){
     });
     for(const n of nodes.values()){
       const focused=n.id===selected,maybe=n.r&&!confirmed(n.r);
-      const card=el("div","node"+(focused?" focus":maybe?" maybe":"")+(n.r?.review_needed?" reviewing":""));card.dir=root.dir;
+      const card=el("div","node"+(focused?" focus":"")+(maybe?" maybe":"")+(n.r?.review_needed?" reviewing":""));card.dir=root.dir;
       card.style.left=(n.x-90)+"px";card.style.top=(n.y-55)+"px";
-      const label=join(maybe?assessment(n.r):"",t(n.label),n.via&&n.via!==selected?name(n.via):"");
+      const label=join(maybe?assessment(n.r):"",t(n.label),n.via&&n.via!==treeRoot?name(n.via):"");
       const full=join(name(n.id),label,dates(people.get(n.id)));
       const b=button("",()=>jump(n.id),"nodeMain",full);
       b.append(el("small","relation",label),field(name(n.id),"nodeName","span"),el("small","",dates(people.get(n.id))));
+      cards.set(n.id,{card,b});
+      b.setAttribute("aria-pressed",String(focused));
       card.append(b);
       if(links.get(n.id).some(l=>l.id!==n.via)){
         const open=expanded.has(n.id),toggle=button(open?"−":"+",()=>{
@@ -404,6 +434,27 @@ function drawTree(){
     }
     resize(initial?Math.max(.72,fit()):zoom,true);
   }
+  // Trackpad pinch arrives as a ctrl-wheel in Chromium and as a gesture in Safari.
+  function pointer(e){
+    const rect=fieldBox.getBoundingClientRect();
+    return Number.isFinite(e.clientX)&&Number.isFinite(e.clientY)?[e.clientX-rect.left,e.clientY-rect.top]:null;
+  }
+  let gesture=null;
+  fieldBox.addEventListener("wheel",e=>{
+    if(!e.ctrlKey||!e.cancelable)return;
+    e.preventDefault();
+    if(gesture)return;
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?fieldBox.clientHeight:1);
+    resize(zoom*Math.exp(-delta*.01),false,pointer(e));
+  },{passive:false});
+  fieldBox.addEventListener("gesturestart",e=>{
+    e.preventDefault();gesture={zoom,point:pointer(e)};
+  },{passive:false});
+  fieldBox.addEventListener("gesturechange",e=>{
+    if(!gesture||!Number.isFinite(e.scale))return;
+    e.preventDefault();resize(gesture.zoom*e.scale,false,gesture.point);
+  },{passive:false});
+  fieldBox.addEventListener("gestureend",e=>{e.preventDefault();gesture=null},{passive:false});
   let drag;
   fieldBox.onpointerdown=e=>{
     if(e.pointerType!=="mouse"||e.button!==0||e.target.closest("button"))return;
@@ -550,7 +601,7 @@ function atlas(){
   select.onchange=plot;plot();
 }
 function go(to){
-  page=to;main.replaceChildren();header.replaceChildren();doc.title=t("archive");
+  selectCard=null;page=to;main.replaceChildren();header.replaceChildren();doc.title=t("archive");
   const brand=el("div","brand"),logo=svg("svg",{viewBox:"0 0 36 42","aria-hidden":"true"});
   logo.append(svg("path",{d:"M3 39V18a15 15 0 1 1 30 0v21z M18 39V10 M18 25 9 16 M18 30l9-9 M11 34h14",fill:"none",stroke:"currentColor","stroke-width":"1.8"}));
   const wordmark=el("div");wordmark.append(el("h1","",doc.title),el("div","eyebrow",t(publicView?"public":"private")));
