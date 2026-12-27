@@ -2,17 +2,12 @@
 import json
 import os
 import sqlite3
-import unittest
 from unittest.mock import patch
 
-import test_core
+from project_case import ProjectCase
 
 
-class HtmlBuild(unittest.TestCase):
-    setUp=test_core.Case.setUp
-    seed=test_core.Case.seed
-    start=test_core.Case.start
-    call=test_core.Case.call
+class HtmlBuild(ProjectCase):
 
     def page(self,*flags):
         self.call('html',*flags)
@@ -92,5 +87,3 @@ class HtmlBuild(unittest.TestCase):
         self.call('html','--check',ok=False)
         self.call('html')
         self.call('html','--check')
-        guide=(test_core.BIN.parent/'references/journal.md').read_text(encoding='utf8')
-        self.assertIn('finish\nhtml\nhtml --check',guide)

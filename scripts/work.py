@@ -5,15 +5,17 @@ import datetime as dt
 import json
 import os
 from pathlib import Path
-import re
 import sqlite3
 import sys
 import unicodedata
 
+from redaction import event_links, redaction
 from store import (Journal, KINDS, atomic, digest, encode, identifier, init, recover,
-                   require, safe, stamp, uid, validate_db, references, validate_links)
-from research import (flagged_leads, needs_review, propagate_review, audit, correct, coverage, invalidate, merge, projection, put,
-                      ranked, reopen, required, reserve, settle)
+                   require, safe, stamp, validate_db, validate_links)
+from research import (flagged_leads, propagate_review, audit, correct, coverage, merge, projection, put,
+                      ranked, reopen, reserve, settle)
+from sharing import normalized_name, strings
+from views import html
 
 BASE=Path.cwd().resolve()
 ROOT=BASE/'genealogy-journal'
@@ -130,175 +132,6 @@ def refresh(j):
         atomic(safe(j.root,'HANDOFF.md'),'\n'.join(lines)+'\n')
 
 
-def folded(text):
-    # Comparison copies only. Keep the original spelling and script untouched.
-    decomposed=unicodedata.normalize("NFKD",text.casefold())
-    return ''.join(c for c in decomposed if unicodedata.category(c) not in ('Cf','Mn','Me'))
-
-
-def normalized_name(text):
-    return ''.join(c for c in folded(text) if c.isalnum())
-
-
-def protected(data):
-    # Protect every member of a merged group if any member may be living.
-    return {p.get('merged_into',p['id']) for p in data['people'] if p.get('living') is not False}
-
-
-def strings(value):
-    if isinstance(value,str):
-        yield value
-    elif isinstance(value,list):
-        for item in value:
-            yield from strings(item)
-    elif isinstance(value,dict):
-        for item in value.values():
-            yield from strings(item)
-
-
-def publish_data(data):
-    from render import SHARED
-    out={k:[] for k in KINDS}
-    private=protected(data)
-    for k,fields in SHARED.items():
-        for row in data[k]:
-            if row.get('public') is not True or row.get('review_needed') or row.get('merged_into'):
-                continue
-            if k=='people' and row['id'] in private:
-                continue
-            names=set(fields.split())|{'id','living','public'}
-            clean={f:v for f,v in row.items() if f in names}
-            if k=='people':
-                clean.pop('birth',None)
-                clean.pop('death',None)
-            out[k].append(clean)
-    return out
-
-
-def check_private_names(data,body):
-    names=set(data.get('protected_names',[]))
-    private=protected(data)
-    for p in data['people']:
-        if p.get('merged_into',p['id']) in private:
-            names.update(strings([p['name'],p.get('aliases',[]),p.get('translations',{})]))
-    compact='\n'.join(normalized_name(line) for line in body.split('\n'))
-    short=False
-    for name in names:
-        key=normalized_name(name)
-        if not key:
-            continue
-        # Scripts without reliable word breaks retain the conservative substring check.
-        spaced={'LATIN','CYRILLIC','GREEK','HEBREW','ARABIC','ARMENIAN','GEORGIAN'}
-        if len(key)<=2 and all(unicodedata.name(c,'').split(' ')[0] in spaced for c in key):
-            # Match initials and split spellings, without matching inside ordinary words.
-            short=True
-            pattern=r'(?<![^\W_])'+r'[\W_]*'.join(key)+r'(?![^\W_])'
-            match=re.search(pattern,body)
-        else:
-            match=key in compact
-        require(not match,'Possible current or former living name. Review privately.')
-    if short:
-        print('Review initials and short names manually in all public text before sharing.',file=sys.stderr)
-
-
-def public_page(data,lang,context):
-    import render
-    selected=publish_data(data)
-    require(selected['people'],'No public deceased people explicitly approved')
-    page=render.build(selected,lang,False,context,True)
-    raw=page.split('<script id="family-data" type="application/json">',1)[1].split('</script>',1)[0]
-    body=folded('\n'.join(strings(json.loads(raw))))
-    require(not re.search(r'(?i)(?:https?://|file:|www\.|(?:research|genealogy-journal|snapshots)[/\\]|\.\.[/\\]|/users/|/home/|[a-z]:\\|[\w.+-]+@[\w.-]+\.|\d{3}-\d{2}-\d{4})',body),
-            'Sharing blocked. Inspect public text for private links, paths, email or identifiers.')
-    check_private_names(data,body)
-    return page
-
-
-VIEW_DEFAULTS=dict(lang='en',focus=None,scope='full',compact=False,maps=False,context=False)
-
-
-def saved_view(j):
-    value=json.loads(j.meta('private_view') or '{}')
-    require(isinstance(value,dict) and set(value)<=set(VIEW_DEFAULTS),
-            'Invalid display settings. Use html --reset-view')
-    view={**VIEW_DEFAULTS,**value}
-    require(view['lang'] in ('en','he','ru') and view['scope'] in ('full','person','branch')
-            and all(type(view[k]) is bool for k in ('compact','maps','context')),
-            'Invalid display settings. Use html --reset-view')
-    if view['focus'] is not None:
-        identifier(view['focus'])
-    return view
-
-
-def display_options(j,a):
-    if a.public:
-        require(not (a.once or a.reset_view or a.check),'Use share-check for a public copy')
-    view=VIEW_DEFAULTS.copy() if a.public or getattr(a,'reset_view',False) else saved_view(j)
-    for key in view:
-        val=getattr(a,key,None)
-        if val is not None:
-            view[key]=None if key=='focus' and val=='' else val
-    if view['focus'] is not None and not a.public:
-        person=j.one('people',view['focus'],True)
-        require(person,'Unknown focus. Choose a person or use --no-focus')
-        view['focus']=person.get('merged_into',view['focus'])
-    return view
-
-
-def html(j,a):
-    import render
-    validate_links(j.db)
-    data=j.data()
-    propagate_review(data)
-    if a.cmd=='share-check' or a.public:
-        require(j.confirmed(), 'Reconfirm the current intake before sharing')
-        validate_db(j.db)
-        private=protected(data)
-        protected_ids={p['id'] for p in data['people'] if p.get('merged_into',p['id']) in private}
-        data['protected_names']=set()
-        for pid,body in j.db.execute("SELECT id,body FROM versions WHERE kind='people'"):
-            if pid in protected_ids:
-                p=json.loads(body)
-                data['protected_names'].update(strings([p.get('name'),p.get('aliases'),p.get('translations')]))
-    if a.cmd=='share-check':
-        page=read(a.file)
-        require(any(page==public_page(data,lang,context) for lang in ('en','ru','he') for context in (False,True)),
-                'Mismatch with current sanitized build. Regenerate and review.')
-        return 'Automated checks passed. Review names, free text and permissions manually before sharing.'
-    view=display_options(j,a)
-    if a.public:
-        require(not view['focus'] and not view['compact'] and view['scope']=='full','Use default display options for public copies')
-        require(not a.maps,'No location coordinates in public copies.')
-        page=public_page(data,view['lang'],view['context'])
-    else:
-        data['changes']=[dict(id=str(seq),text=f'{kind} · {i}',date=date) for seq,kind,i,date in
-            j.db.execute('SELECT seq,kind,id,stamp FROM versions ORDER BY seq DESC LIMIT 25')]
-        flagged=flagged_leads(data['tasks'])
-        order={row['id']:i for i,row in enumerate(ranked(data['leads'],flagged))}
-        for lead in data['leads']:
-            if needs_review(lead) or lead['id'] in flagged:
-                lead['review_needed']=True
-        data['leads'].sort(key=lambda row:order.get(row['id'],len(order)))
-        from media import enrich
-        from history import annotate
-        annotate(j,data)
-        enrich(j.root,data)
-        index=j.root/'evidence.html'
-        page=render.build(projection(data),**view,draft=j.phase() in ('interview','awaiting_launch'),
-                          evidence_index=not index.is_symlink() and index.is_file())
-    path=safe(j.root,'sharing-candidate.html' if a.public else 'reference.html')
-    if getattr(a,'check',False):
-        require(path.is_file() and path.read_bytes()==page.encode('utf-8'),
-                'Private HTML differs or is missing. Rebuild with html and the intended options.')
-        return 'Private HTML matches the current build byte for byte.'
-    if not a.public and not getattr(a,'once',False):
-        settings=encode(view)
-        if j.meta('private_view')!=settings:
-            j.meta('private_view',settings)
-    atomic(path,page,newline='\n')
-    return str(path)+(' • Human review required before sharing.' if a.public else '')
-
-
 def load(j,raw,insert):
     require(isinstance(raw,dict) and set(raw)<=set(KINDS)-{'tasks','events'},'Unexpected import type')
     count=0
@@ -323,111 +156,6 @@ def load(j,raw,insert):
     for kind,row in propagate_review(j.data()):
         j.save(kind,row)
     return count
-
-
-def event_links(kind,row):
-    # Back-references must not create lead → ticket → event → lead deletion cycles.
-    if kind=='leads':
-        plan=row.get('assessment') or {}
-        yield from plan.get('events',[])
-        for route in plan.get('avenues',{}).values():
-            yield from route.get('events',[])
-        if row.get('review_through'):
-            yield row['review_through']
-    elif kind=='tasks':
-        if row.get('checkpoint'):
-            yield row['checkpoint']
-        yield from row.get('complete',{}).get('result',{}).get('events',[])
-
-
-def redaction(j,a):
-    known=j.db.execute('SELECT 1 FROM items WHERE kind=? AND id=? UNION ALL SELECT 1 FROM versions WHERE kind=? AND id=?',
-                       (a.type,a.id,a.type,a.id)).fetchone()
-    require(not j.active(),'Finish before redaction')
-    targets={(a.type,a.id)}
-    edges={}
-    backrefs={}
-    for k,i,b in j.db.execute("SELECT kind,id,body FROM items"):
-        row=json.loads(b)
-        for event in event_links(k,row):
-            backrefs.setdefault(event,set()).add((k,i))
-        links=references(k,row)
-        for ref in links:
-            edges.setdefault(ref,set()).add((k,i))
-    queue=list(targets)
-    while queue:
-        for child in edges.get(queue.pop(),()):
-            if child not in targets:
-                targets.add(child)
-                queue.append(child)
-    # A corrected item may once have referred to the subject. Remove just
-    # those superseded versions, preserving its new unrelated conclusion.
-    removed={i for k,i in targets if k=='events'}
-    revise=set()
-    for event in removed:
-        revise.update(backrefs.get(event,()))
-    revise.difference_update(targets)
-    historical=[]
-    for seq,k,i,b in j.db.execute('SELECT seq,kind,id,body FROM versions ORDER BY seq'):
-        if (k,i) in targets:
-            continue
-        row=json.loads(b)
-        if references(k,row).intersection(targets) or removed.intersection(event_links(k,row)):
-            historical.append((seq,k,i))
-    require(known or (a.type=='events' and (revise or historical)),'Unknown record')
-    focuses={i:json.loads(s) for i,s in j.db.execute('SELECT id,settings FROM runs')
-             if json.loads(s).get('focus')}
-    paths=[p for p in j.root.glob('*.html') if p.name in ('reference.html','sharing-candidate.html')]
-    paths+=list(safe(j.root,'snapshots').glob('*.sqlite3'))+list(j.root.glob('before-recovery-*.sqlite3'))
-    for p in paths:
-        safe(j.root,p)
-    message='Check independent mentions, intake, managed attachments, exports, logs and external backups manually.'
-    import hashlib
-    view=saved_view(j)
-    clear_view=('people',view['focus']) in targets
-    preview=dict(clear_private_focus=clear_view,historical_only=historical,clear_all_session_focus=sorted(focuses),records=sorted(targets),remove_versions=True,files=sorted(p.name for p in paths),
-                 warning=message,version=j.db.execute('SELECT max(seq) FROM versions').fetchone()[0])
-    preview['reopen_leads']=sorted(i for k,i in revise if k=='leads')
-    preview['clear_ticket_links']=sorted(i for k,i in revise if k=='tasks')
-    fingerprint=hashlib.sha256(encode(preview).encode()).hexdigest()
-    if not a.confirm:
-        j.meta('redaction_preview',fingerprint)
-        return preview
-    require(j.meta('redaction_preview')==fingerprint,'Run redaction preview again and confirm its exact scope')
-    if clear_view:
-        view.update(focus=None,scope='full')
-        j.meta('private_view',encode(view))
-    for i,settings in focuses.items():
-        settings['focus']=''
-        j.db.execute('UPDATE runs SET settings=? WHERE id=?',(encode(settings),i))
-    for kind,i in sorted(revise):
-        row=j.one(kind,i)
-        if kind=='leads':
-            for key in ('assessment','review_through','dependency'):
-                row.pop(key,None)
-            row.update(state='ready',worker='',review_needed=True,public=False,
-                       reason='Evidence removed',next='Review remaining evidence before continuing')
-        else:
-            if row.get('checkpoint') in removed:
-                row.pop('checkpoint')
-            result=row.get('complete',{}).get('result',{})
-            if removed.intersection(result.get('events',[])):
-                result.update(events=[e for e in result['events'] if e not in removed],redacted=True)
-        j.save(kind,row)
-    j.db.executemany('DELETE FROM versions WHERE seq=?',[(seq,) for seq,_,_ in historical])
-    for table in ('items','versions'):
-        j.db.executemany(f'DELETE FROM {table} WHERE kind=? AND id=?',sorted(targets))
-    from research import recount
-    for i in preview['reopen_leads']:
-        lead=j.one('leads',i)
-        before=lead.get('dry')
-        recount(j,lead)
-        if lead['dry']!=before:
-            j.save('leads',lead)
-    validate_db(j.db)
-    j.meta('redaction_preview','')
-    a.purge=paths
-    return 'Removed selected records and versions. '+message
 
 
 def command(j,a):
@@ -582,7 +310,7 @@ def command(j,a):
     if cmd in ('progress','record'):
         return settle(j,a.ticket,json.loads(read(a.file)),cmd=='record',a.worker)
     if cmd in ('html','share-check'):
-        return html(j,a)
+        return html(j,a,candidate=read(a.file) if cmd=='share-check' else None)
     if cmd=='export':
         import exchange,render
         validate_links(j.db)
@@ -670,11 +398,11 @@ def main():
     require(not ROOT.is_symlink(),'Unsafe journal path')
     safe(BASE,ROOT)
     if a.cmd=='restore':
-        import exchange
+        import backup
         target=output_file(a.directory)
         target.mkdir(mode=0o700)
         try:
-            result=exchange.restore(file(a.file),target/ROOT.name)
+            result=backup.restore(file(a.file),target/ROOT.name)
         except BaseException:
             if not any(target.iterdir()):
                 target.rmdir()
@@ -693,8 +421,8 @@ def main():
     j=Journal(ROOT)
     with contextlib.closing(j.db):
         if a.cmd=='backup':
-            import exchange
-            return exchange.backup(ROOT,output_file(a.file))
+            import backup
+            return backup.backup(ROOT,output_file(a.file))
         if a.cmd=='snapshot':
             return str(j.snapshot())
         if a.cmd=='recover':

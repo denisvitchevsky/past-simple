@@ -148,7 +148,7 @@ def resume(j,limit,queries):
     confirmed=j.confirmed()
     expired=bool(run.get('deadline') and dt.datetime.fromisoformat(run['deadline'])<=dt.datetime.now(dt.timezone.utc))
     leads=j.all('leads')
-    # A pre-RC17 journal can have unresolved task flags on an otherwise clear lead.
+    # A journal can have unresolved task flags on an otherwise clear lead.
     tasks=j.all('tasks')
     flagged=flagged_leads(tasks)
     review=[x['id'] for x in leads if needs_review(x) or x['id'] in flagged]

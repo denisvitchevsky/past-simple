@@ -1,18 +1,15 @@
 """Only observed work in this synthetic project can support exhaustion."""
 import json
-import unittest
 
-import test_core
+from project_case import ProjectCase
+from store import Journal
 
 
-class Assessment(unittest.TestCase):
-    call=test_core.Case.call
-    start=test_core.Case.start
-    pivot=test_core.Case.pivot
+class Assessment(ProjectCase):
 
     def setUp(self):
-        test_core.Case.setUp(self)
-        test_core.Case.seed(self)
+        super().setUp()
+        self.seed()
 
     def lead(self):
         return json.loads(self.call('get','leads','A'))
@@ -118,7 +115,7 @@ class Assessment(unittest.TestCase):
     def test_legacy_and_imported_closures_need_review(self):
         old=self.lead()
         old.update(state='exhausted',reason='old decision')
-        journal=test_core.Journal(self.root)
+        journal=Journal(self.root)
         journal.save('leads',old)
         journal.db.close()
         self.assertIn('A',json.loads(self.call('resume'))['review'])
@@ -171,7 +168,7 @@ class Assessment(unittest.TestCase):
         p['avenues']['collections']=dict(status='searched',events=[first,second],reason='Different IDs')
         self.assess(p,False)
         import contextlib
-        j=test_core.Journal(self.root)
+        j=Journal(self.root)
         with contextlib.closing(j.db),j.transaction():
             j.save('leads',dict(j.one('leads','A'),state='exhausted',assessment=p))
         self.assertIn('A reopen and verify independent collections',self.call('audit'))

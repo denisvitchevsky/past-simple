@@ -3,7 +3,7 @@ from collections import defaultdict, deque
 import re
 import sys
 import json
-from store import KINDS, digest, encode, identifier, references, require, safe, stamp, uid
+from store import digest, references, require, safe, stamp, uid
 
 STATUS = 'documented established probable possible testimony disputed excluded'.split()
 GAPS = {'missing','inaccessible','unreadable'}
@@ -89,7 +89,7 @@ def put(j,kind,obj,insert=False):
         require(insert or obj.get('merged_into')==(old or {}).get('merged_into'), 'Use merge or split')
     for field in ('photo','path'):
         if obj.get(field):
-            from exchange import canonical_attachment
+            from managed_files import canonical_attachment
             safe(j.root,obj[field])
             obj[field]=canonical_attachment(j.root,obj[field])
             p=safe(j.root,obj[field])

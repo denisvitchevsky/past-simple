@@ -2,7 +2,7 @@
 
 Keep the underlying question stable. A failed spelling search retires a method, not the question. The same rules apply in persistent, independent and guided sessions. This review is internal unless the next step needs a user decision.
 
-Three consecutive closed searches without a candidate or evidence pause new searches on this lead. Split observations on one ticket count once. A cancellation alone does not count. After three checkpoints on an open task, reconsider the approach and preserve your cursor. Settle the ticket before assessment. A pause is never proof of absence.
+The journal returns `review` for a lead needing attention and `reassess` for a long open task. Check evidence flags separately from method decisions. Three consecutive closed searches without a candidate or evidence pause new searches on this lead. Split observations on one ticket count once. A cancellation alone does not count. After three checkpoints on an open task, reconsider the approach and preserve your cursor. Settle the ticket before assessment. A pause is never proof of absence.
 
 Reuse saved results. For missing context use `get leads L1`, `get events --lead L1 --recent --limit 5` and relevant `coverage L1 ARCHIVE --runs`. Check truncation before conclusions. For previous methods use `strategies L1` and page with `--offset` using next_offset only if needed. Full `history leads L1` is for explicit audits or unresolved ambiguity. Verify distinct collections from provenance. Different files alone cannot prove independence. Use `assess L1 FILE` with the current lead revision. Use the owning worker for a claimed lead. The assessment may also run after release on a ready lead.
 

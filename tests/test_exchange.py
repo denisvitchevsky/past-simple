@@ -8,7 +8,7 @@ import tempfile
 import unittest
 import zipfile
 
-from scripts import exchange as ex, store
+from scripts import backup, exchange as ex, gedcom, managed_files, printing, store
 
 
 class ExchangeTests(unittest.TestCase):
@@ -115,13 +115,13 @@ class ExchangeTests(unittest.TestCase):
         (journal / "snapshots" / "old").write_text("exclude", encoding="utf8")
         (journal / ".env").write_text("exclude", encoding="utf8")
         target = self.root / "backup.zip"
-        ex.backup(journal, target)
+        backup.backup(journal, target)
         return journal, target
 
     def test_verified_zip(self):
         journal, target = self._backup()
         dest = self.root / "other project"
-        ex.restore(target, dest)
+        backup.restore(target, dest)
         self.assertEqual((dest / "Research" / "仮.txt").read_text(encoding="utf8"), "abc")
         self.assertEqual((dest / ".gitignore").read_text().strip(), "*")
         self.assertFalse((dest / ".env").exists())
@@ -131,7 +131,7 @@ class ExchangeTests(unittest.TestCase):
         self.assertTrue(loaded.confirmed())
         self.assertEqual(loaded.one("people", "P1"), self.data["people"][0])
         with self.assertRaises(ValueError):
-            ex.restore(target, journal)
+            backup.restore(target, journal)
 
     def test_zip_corruption_and_names(self):
         _, target = self._backup()
@@ -141,13 +141,13 @@ class ExchangeTests(unittest.TestCase):
                                   "Research/CON.txt", "Research/.env", "Research/a\\b", "INTAKE.md")):
             archive = self.root / f"bad{i}.zip"
             with zipfile.ZipFile(archive, "w") as z:
-                index = json.loads(files[ex._MANIFEST])
+                index = json.loads(files[backup._MANIFEST])
                 if name != "INTAKE.md":
                     index["sha256"][name] = hashlib.sha256(b"bad").hexdigest()
-                for k, v in dict(files, **{name: b"bad", ex._MANIFEST: json.dumps(index)}).items():
+                for k, v in dict(files, **{name: b"bad", backup._MANIFEST: json.dumps(index)}).items():
                     z.writestr(k, v)
             with self.assertRaises(ValueError):
-                ex.restore(archive, self.root / "destination")
+                backup.restore(archive, self.root / "destination")
             self.assertFalse((self.root / "destination").exists())
             self.assertFalse((self.root / "outside").exists())
 
@@ -156,7 +156,7 @@ class ExchangeTests(unittest.TestCase):
         journal, target = self._backup()
         (journal / "Research" / "link").symlink_to(target)
         with self.assertRaises(ValueError):
-            ex.backup(journal, self.root / "other.zip")
+            backup.backup(journal, self.root / "other.zip")
 
     def test_cli_transfer(self):
         import subprocess
@@ -191,7 +191,7 @@ class ExchangeTests(unittest.TestCase):
     def test_review_needed_flows_to_uncertain_notes(self):
         self.data["claims"][0]["review_needed"] = True
         self.data["relations"][1]["review_needed"] = True
-        output = ex._gedcom(self.data)
+        output = gedcom.export_tree(self.data)
         for tag in ("1 BIRT", "1 FAMC", "1 FAMS", "1 CHIL", "0 @F"):
             self.assertNotIn(tag, output)
         self.assertIn("[uncertain · review needed] birth", output)
@@ -223,7 +223,7 @@ class ExchangeTests(unittest.TestCase):
 0 @S1@ SOUR
 1 TITL Village register
 0 TRLR"""
-        data = ex._from_gedcom(text)
+        data = gedcom.import_tree(text)
         marriages = [c for c in data["claims"] if c["kind"] == "marriage"]
         self.assertEqual(len(marriages), 2)
         self.assertTrue(all(c["date"] == "1899" and c["place"] == "Church"
@@ -234,13 +234,13 @@ class ExchangeTests(unittest.TestCase):
         self.assertIn("_OTHER", data["notes"][0]["text"])
         self.assertIn("Untyped original", str(data["notes"]))
         self.assertIn("Old address", str(data["notes"]))
-        self.assertNotIn("1 MARR", ex._gedcom(data))
+        self.assertNotIn("1 MARR", gedcom.export_tree(data))
         for item in [*marriages, baptism, *data["relations"]]:
             item["status"] = "documented"
-        self.assertEqual(ex._gedcom(data).count("1 MARR\n"), 1)
-        self.assertIn("1 BAPM", ex._gedcom(data))
+        self.assertEqual(gedcom.export_tree(data).count("1 MARR\n"), 1)
+        self.assertIn("1 BAPM", gedcom.export_tree(data))
         data["relations"][0]["review_needed"] = True
-        self.assertNotIn("1 MARR", ex._gedcom(data))
+        self.assertNotIn("1 MARR", gedcom.export_tree(data))
 
     def test_attachment_spelling_and_restore(self):
         root = self.root / "new"
@@ -248,11 +248,11 @@ class ExchangeTests(unittest.TestCase):
         (root / "INTAKE.md").write_text("draft", encoding="utf8")
         doc = root / "Research" / "Cafe\u0301.tif"
         doc.write_bytes(b"test")
-        actual = ex.canonical_attachment(root, "Research/CAFÉ.TIF")
+        actual = managed_files.canonical_attachment(root, "Research/CAFÉ.TIF")
         self.assertEqual(actual, "Research/" + next(doc.parent.iterdir()).name)
         for name in ("hidden.env", ".hidden", "CON.txt", "missing.txt", "secret.key"):
             with self.assertRaisesRegex(ValueError, name):
-                ex.canonical_attachment(root, "Research/" + name)
+                managed_files.canonical_attachment(root, "Research/" + name)
         saved = "Research/Café.tif"
         db = store.Journal(root)
         db.save("sources", dict(id="S", title="Example", kind="other", locator="1",
@@ -260,8 +260,8 @@ class ExchangeTests(unittest.TestCase):
         db.db.close()
         target = self.root / "unicode.zip"
         dest = self.root / "restored"
-        ex.backup(root, target)
-        ex.restore(target, dest)
+        backup.backup(root, target)
+        backup.restore(target, dest)
         self.assertEqual((dest / saved).read_bytes(), b"test")
 
     def test_browser_lookup_ignores_path(self):
@@ -270,7 +270,7 @@ class ExchangeTests(unittest.TestCase):
         fake.write_text("dummy", encoding="utf8")
         fake.chmod(0o700)
         with patch.dict(os.environ, PATH=str(self.root)):
-            self.assertNotEqual(str(fake), ex._browser())
+            self.assertNotEqual(str(fake), printing.find_browser())
 
     def test_household_groups_without_assuming_partner_or_marriage(self):
         self.data["people"].append({"id":"P4", "name":"Second child"})
@@ -279,7 +279,7 @@ class ExchangeTests(unittest.TestCase):
         edges = self.data["relations"] = [
             dict(id=a+b, kind="parent", a=a, b=b, reasoning="cited birth", status="documented", sources=["S1"])
             for a in ("P1","P2") for b in ("P3","P4")]
-        result = ex._gedcom(self.data)
+        result = gedcom.export_tree(self.data)
         self.assertEqual(result.count("0 @F1@ FAM"), 1)
         self.assertNotIn("0 @F2@", result)
         self.assertIn("1 HUSB @I2@", result)
@@ -288,15 +288,15 @@ class ExchangeTests(unittest.TestCase):
         self.assertEqual(result.count("1 FAMC @F1@"), 2)
         self.assertEqual(result.count("1 FAMS @F1@"), 2)
         self.assertNotIn("1 MARR", result)
-        imported = ex._from_gedcom(result)
+        imported = gedcom.import_tree(result)
         self.assertEqual([r["kind"] for r in imported["relations"]], ["parent"] * 4)
         self.assertIn("no explicit union", imported["notes"][0]["text"])
         self.assertEqual(len({r["gedcom_family"] for r in imported["relations"]}), 1)
         edges.append(dict(edges[0], id="partner1", kind="partner", a="P1", b="P2"))
-        confirmed = ex._gedcom(self.data)
+        confirmed = gedcom.export_tree(self.data)
         self.assertNotIn("0 @F2@", confirmed)
         self.assertNotIn("1 MARR", confirmed)
-        self.assertEqual(sum(r["kind"]=="partner" for r in ex._from_gedcom(confirmed)["relations"]),1)
+        self.assertEqual(sum(r["kind"]=="partner" for r in gedcom.import_tree(confirmed)["relations"]),1)
 
     def test_stale_pair_and_unlinked_marriage(self):
         pair = self.data["relations"][1]
@@ -304,21 +304,21 @@ class ExchangeTests(unittest.TestCase):
         original = [pair["a"], pair["b"]]
         event = self.data["claims"][0]
         event.update(kind="marriage", family_relation=pair["id"], family_pair=original)
-        text = ex._gedcom(self.data)
+        text = gedcom.export_tree(self.data)
         self.assertIn("1 MARR\n", text)
-        imported = ex._from_gedcom(text)
+        imported = gedcom.import_tree(text)
         edge = next(r for r in imported["relations"] if r["kind"] == "partner")
         for claim in (r for r in imported["claims"] if r["kind"] == "marriage"):
             self.assertEqual(claim["family_pair"], [edge["a"], edge["b"]])
         pair["a"] = "P1"
-        self.assertNotIn("1 MARR", ex._gedcom(self.data))
-        self.assertIn("[uncertain · review needed] marriage", ex._gedcom(self.data))
+        self.assertNotIn("1 MARR", gedcom.export_tree(self.data))
+        self.assertIn("[uncertain · review needed] marriage", gedcom.export_tree(self.data))
         pair["a"] = original[0]
         del event["family_pair"]
-        self.assertNotIn("1 MARR", ex._gedcom(self.data))
+        self.assertNotIn("1 MARR", gedcom.export_tree(self.data))
         event["family_pair"] = original
         pair["id"] = "other"
-        self.assertNotIn("1 MARR", ex._gedcom(self.data))
+        self.assertNotIn("1 MARR", gedcom.export_tree(self.data))
 
     def test_preserve_maternal_slot_and_separate_unions(self):
         tree = """0 HEAD
@@ -337,10 +337,10 @@ class ExchangeTests(unittest.TestCase):
 1 WIFE @A@
 1 CHIL @C@
 0 TRLR"""
-        data = ex._from_gedcom(tree)
+        data = gedcom.import_tree(tree)
         for edge in data["relations"]:
             edge["status"] = "established"
-        text = ex._gedcom(data)
+        text = gedcom.export_tree(data)
         self.assertEqual(text.count("1 WIFE @I1@"), 2)
         self.assertNotIn("1 HUSB", text)
         self.assertEqual(text.count("1 CHIL"), 2)
@@ -349,11 +349,11 @@ class ExchangeTests(unittest.TestCase):
         root, _ = self._backup()
         evidence = root / "Research" / "Secret-letter.pdf"
         evidence.write_bytes(b"fictional")
-        self.assertEqual(ex.canonical_attachment(root, "Research/Secret-letter.pdf"), "Research/Secret-letter.pdf")
+        self.assertEqual(managed_files.canonical_attachment(root, "Research/Secret-letter.pdf"), "Research/Secret-letter.pdf")
         target = self.root / "new.zip"
-        ex.backup(root, target)
+        backup.backup(root, target)
         with zipfile.ZipFile(target) as z:
             self.assertIn("Research/Secret-letter.pdf", z.namelist())
         (root / "Research" / "secrets-private.json").write_text("{}", encoding="utf8")
         with self.assertRaisesRegex(ValueError, "secrets-private.json"):
-            ex.backup(root, self.root / "blocked.zip")
+            backup.backup(root, self.root / "blocked.zip")

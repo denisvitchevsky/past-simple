@@ -1,25 +1,42 @@
-# Contributing
+# Contributing to Past Simple
 
-Read [the decision record](docs/SPECIFICATION.md) first. Explain which genealogical task improves and which risks change. Keep deterministic operations in small, testable Python utilities. Reuse the host's tools for browsing, image reading, scheduling and authorized coordination. Keep the skill entry point short and link specialized procedures on demand.
+Start with the [user experience](README.md#get-started) and the [agent entry point](SKILL.md). Use invented families and temporary projects for development. Report [security and privacy issues](SECURITY.md) privately.
 
-For security flaws and accidental disclosures, use [private reporting](SECURITY.md). Keep real family material out of issues, pull requests and commit history.
+## How the code fits together
+
+The agent interviews the user, interprets records and decides which authorized lead to follow. Python owns the journal, checks evidence links and generates the viewer. A family project lives outside the skill and outside Git. Run the two entry points from that private directory using their absolute paths.
+
+1. `scripts/preflight.py --install` creates or checks `genealogy-journal/`. The agent saves the interview in `INTAKE.md` and uses `draft` to build the first private tree.
+2. `scripts/work.py resume` reports the current phase. After explicit user approval, `confirm` records scope and `start --user-ready` opens research. The agent must obtain consent. The CLI cannot interpret a conversation.
+3. `begin` reserves a search, `complete` records observations and `resume` recovers pending work. The SQLite journal stores evidence, revisions and session state. Original files live under `Research/`.
+4. When closing, settle tasks and run `finish` before `html` and `html --check`. Rebuild generated pages from the journal. A sharing candidate goes through separate privacy checks and manual review.
+
+### Where to make a change
+
+| Concern | Owner | Tests in `tests/` |
+| --- | --- | --- |
+| Interview, tools, privacy and research practice | `SKILL.md` routes to specific procedures in `references/`. User guides and the [command contract](docs/CONTRACT.md) live in `docs/`. | `test_claude`, `test_sessions` |
+| Commands and session lifecycle | `scripts/work.py` dispatches commands and refreshes handoffs. `workflow.py` coordinates retries, workers and acquisition. | `test_sessions`, `test_workflow` |
+| Persistence and recovery | `store.py` owns SQLite transactions, revisions and snapshots. `backup.py` verifies portable backups. | `test_recovery`, `test_exchange` |
+| Search and evidence | `lookup.py` finds local material. `research.py` manages evidence, identity, coverage and dependencies. `assessment.py` checks decisions to change methods or close questions. | `test_lookup`, `test_evidence`, `test_assessment` |
+| Family and research views | `views.py` selects settings and builds pages. `history.py` and `media.py` enrich records. `render.py` embeds `assets/viewer.js` and `viewer.css`. | `test_build`, `test_viewer`, `test_media` |
+| Privacy | `sharing.py` screens public copies. `redaction.py` previews and applies approved removals. | `test_privacy`, `test_assessment` |
+| Import and export | `exchange.py` handles JSON, CSV and format dispatch. `gedcom.py` and `printing.py` handle family-tree transfer and PDF output. `managed_files.py` checks paths and safe file creation. | `test_transfer`, `test_exchange` |
+| Distribution | `tools/package_skill.py` lists the shipped files. `agents/openai.yaml` provides optional interface metadata. | `test_package`, `test_claude` |
 
 ## Before submitting
 
-- Reproduce the issue with invented data in a temporary location. Isolate host settings. Use a minimal fixture, never real names from family projects, archive scans, DNA material, conversations or private paths. Do not include a populated demo tree.
-- Add a regression test that verifies observable behavior. Exercise failure and resume paths, source attribution and privacy boundaries. Run the suite from the repository root with `python3 -m unittest discover -s tests` or the equivalent Python launcher.
-- Update instructions and examples with any behavior changes. Document format losses and migration and rollback procedures. Preserve third-party notices, including the interview license.
-- Report the environment actually tested and any gaps. Check staged files for private data and local paths. Avoid posting private data even when reporting a bug.
+- Reproduce the issue using a fictional case. Add a test for the observable behavior, including failure or recovery where relevant. Shared CLI fixtures live in `tests/project_case.py`.
+- Run `python3 -m unittest discover -s tests -v` from the repository root. Linux CI runs the browser interaction tests separately.
+- Keep instructions in one place and link to them where needed. Update the contract for command changes. Keep private records, credentials, host settings and local paths out of the repository.
+- Keep the existing CLI and project formats compatible where possible. Document transfer losses, migrations and rollback. Test upgrades on disposable copies.
 
-## Release checklist
+## Build a release
 
-1. Use semantic versions and update the changelog. Record affected schema and export format versions. Preserve the reasons behind superseded decisions.
-2. Stage a clean installation on macOS, Windows and Linux. Exercise a private project in a path containing spaces and non-Latin characters. Test interrupted operations, concurrent work, correction propagation, reversible identity decisions, archival coverage, privacy, multilingual output, HTML navigation, exchange, backup and restore. Test upgrades on disposable copies only.
-3. For substantial releases, seek authorized independent full-package reviews by multiple models. Reconcile findings, map regressions to tests and rerun the affected workflows. Keep reviewer transcripts and private projects out of the package.
-4. Build from reviewed files. Extract and test the packaged copy. Verify version metadata, links, notices and absence of identifiers, local settings or family data. Record the compatibility evidence. Tag approved releases. Publishing requires separate maintainer approval.
+Use a clean checkout. Review new runtime files and add them to the package list. Keep the license and third-party notices. The installer excludes repository previews, tests, CI and contributor files.
 
-## GitHub presentation
+```sh
+python3 tools/package_skill.py ../past-simple.zip
+```
 
-When cutting a release, update the README badge, install prompt, Git tag and ZIP links together. Verify the asset extracts into `past-simple/` and publish its checksum. Keep any preview screenshots fictional.
-
-For a public repository, enable [private vulnerability reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) under **Settings → Advanced Security**. Verify the report button and privacy warning without submitting a test report. Upload [the social card](.github/preview/social.png) under **Settings → General → Social preview** using [GitHub’s preview instructions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview).
+Check the extracted ZIP in isolation and verify the published checksum. Update the badge, installation links and Git tag together. Put release notes on GitHub. Publish only with maintainer authorization.

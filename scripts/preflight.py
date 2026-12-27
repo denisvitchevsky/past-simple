@@ -78,9 +78,9 @@ def main():
     interview = base/'references/intake.md'
     require(interview.is_file() and all((base/'assets/grill-me'/name).is_file() for name in ('LICENSE','interview.md')), 'Incomplete distribution. Reinstall the skill.')
     print('Bundled interview', interview)
-    from exchange import _browser
+    from printing import find_browser
     local={name:bool(shutil.which(name)) for name in ('tesseract','pdftotext')}
-    local['system Chromium-based browser']=bool(_browser())
+    local['system Chromium-based browser']=bool(find_browser())
     print('Optional local tools', local)
     if not args.install and not (root/'research.sqlite3').is_file():
         print('Run with --install to prepare this project.')

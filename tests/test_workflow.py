@@ -1,15 +1,11 @@
 """Synthetic offline provider, interruption, replay and review tests."""
 import concurrent.futures
 import json
-import test_core
-import unittest
+from project_case import ProjectCase
+from store import Journal
 
 
-class Workflow(unittest.TestCase):
-    setUp=test_core.Case.setUp
-    seed=test_core.Case.seed
-    start=test_core.Case.start
-    call=test_core.Case.call
+class Workflow(ProjectCase):
 
     def answer(self,*args,obj=None):
         return json.loads(self.call(*args,obj=obj))
@@ -55,7 +51,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.answer('resume')['review'],['A'])
         self.assertEqual(self.answer('resume')['assess'],['A'])
         self.assertEqual(json.loads((self.root/'QUEUE.json').read_text())['ready'],['B'])
-        test_core.Case.pivot(self)
+        self.pivot()
         self.assertEqual(self.answer('next')[0]['id'],'A')
 
     def test_provider(self):
@@ -104,7 +100,7 @@ class Workflow(unittest.TestCase):
         self.assertFalse(result['review'])
         self.call('record',t['ticket'],'-',obj=dict(task_rev=rev,outcome='cancelled',result='unexamined rest'))
         self.call('release','A')
-        j=test_core.Journal(self.root)
+        j=Journal(self.root)
         lead=j.one('leads','A')
         lead['dry']=3
         j.save('leads',lead)

@@ -2,7 +2,7 @@
 
 ## Five-minute start
 
-Follow the [installation steps](../README.md#get-started) or give your agent the path to an existing copy of `SKILL.md`. Start a new session in a separate private folder for each family. You can work in any language and keep names in their original spelling.
+Follow the [installation steps](https://github.com/denisvitchevsky/past-simple#get-started) or give your agent the path to an existing copy of `SKILL.md`. Start a new session in a separate private folder for each family. You can work in any language and keep names in their original spelling.
 
 > Use past-simple here. Start with my grandfather’s birthplace. I can describe the village but I don’t know its modern name. Work only from my recollections for now.
 
@@ -33,6 +33,8 @@ python3 "$HOME/.claude/skills/past-simple/scripts/preflight.py" --check-host --h
 ```
 
 This removes its temporary files and makes no network requests. Verify storage durability and privacy separately. Launch `/past-simple` in Claude Code when ready.
+
+To update, close active workers and replace the installed skill folder with the extracted release. Keep the private project folder separate. If you customized the skill, save those changes before replacing it.
 
 The core uses Python 3.9 or newer with SQLite. Prefer a currently maintained Python release. If absent, ask the agent to use an authorized package manager or install Python from [python.org](https://www.python.org/downloads/). Verify the selected interpreter can import sqlite3. No pip installation is needed for the core. Optional tools for OCR, PDF extraction or browser rendering can be installed when the task calls for them and the host permits it. Detecting a program on the system does not mean the agent has used it.
 

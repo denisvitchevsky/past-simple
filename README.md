@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/denisvitchevsky/past-simple/actions/workflows/tests.yml"><img alt="Past Simple checks" src="https://github.com/denisvitchevsky/past-simple/actions/workflows/tests.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.18"><img alt="Release candidate 0.1.0-rc.18" src="https://img.shields.io/badge/release-0.1.0--rc.18-a3195b"></a>
+  <a href="https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.19"><img alt="Release candidate 0.1.0-rc.19" src="https://img.shields.io/badge/release-0.1.0--rc.19-a3195b"></a>
   <a href="docs/USAGE.md"><img alt="Python 3.9 or newer" src="https://img.shields.io/badge/Python-3.9%2B-176b91"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-36742f"></a>
 </p>
@@ -18,7 +18,7 @@
   <a href="docs/USAGE.md">User guide</a> ·
   <a href="docs/PRIVACY.md">Privacy</a> ·
   <a href="#faq">FAQ</a> ·
-  <a href="CHANGELOG.md">What’s new</a>
+  <a href="https://github.com/denisvitchevsky/past-simple/releases">What’s new</a>
 </p>
 
 <picture>
@@ -32,28 +32,28 @@
 
 ### 1. Install Past Simple
 
-Copy this into your AI agent’s chat.
+Copy this into your AI agent’s chat. The release ZIP includes the skill, guides and viewer. Tests and repository previews stay on GitHub.
 
 ```text
-Install the Past Simple skill from https://github.com/denisvitchevsky/past-simple
-Use version v0.1.0-rc.18. Review SKILL.md, install the full folder and check you can
+Download https://github.com/denisvitchevsky/past-simple/releases/download/v0.1.0-rc.19/past-simple-0.1.0-rc.19.zip
+Review SKILL.md and the scripts, install the past-simple folder and check you can
 read local files and run Python 3.9 or newer with SQLite.
 ```
 
 <details>
 <summary>Prefer to install it yourself?</summary>
 
-[Download the release ZIP](https://github.com/denisvitchevsky/past-simple/releases/download/v0.1.0-rc.18/past-simple-0.1.0-rc.18.zip), extract it, and move the `past-simple` folder into your agent’s skills directory. The [release notes](https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.18) include a SHA-256 checksum.
+[Download the release ZIP](https://github.com/denisvitchevsky/past-simple/releases/download/v0.1.0-rc.19/past-simple-0.1.0-rc.19.zip), extract it, and move the `past-simple` folder into your agent’s skills directory. The [release notes](https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.19) include a SHA-256 checksum.
 
 For **Claude Code**, place the extracted folder at `~/.claude/skills/past-simple/`. Open Claude Code in your private family folder and type `/past-simple`. [Claude setup and recovery](references/hosts.md#claude)
 
-For **Codex**, you can also install with Git from a terminal.
+For **Codex**, place the extracted folder at `~/.agents/skills/past-simple/`. To work on the skill itself, you can instead clone the full repository, including tests and previews.
 
 ```sh
-git clone --branch v0.1.0-rc.18 --depth 1 https://github.com/denisvitchevsky/past-simple.git ~/.agents/skills/past-simple
+git clone --branch v0.1.0-rc.19 --depth 1 https://github.com/denisvitchevsky/past-simple.git ~/.agents/skills/past-simple
 ```
 
-The file `~/.agents/skills/past-simple/SKILL.md` should now exist. [Setup for other agents](references/hosts.md)
+Check that `SKILL.md` sits directly inside `past-simple/`. [Setup for other agents](references/hosts.md)
 
 </details>
 
@@ -115,7 +115,7 @@ The journal keeps the work between conversations. Open the same folder in a new 
 <details>
 <summary><strong>When does a lead become a dead end?</strong></summary>
 
-Three inconclusive searches trigger a review. The agent can retire a spelling search and try a witness’s address instead. Before closing the question as exhausted, it must [account for six avenues](references/exhaustion.md), cite what it checked and say what would reopen the search. A promising avenue keeps the question open. If access is the only obstacle, the question stays blocked.
+Three consecutive inconclusive searches on one lead trigger [a review](references/exhaustion.md). The agent can retire a spelling search and try a witness’s address instead. Before closing the question as exhausted, it must [account for six avenues](references/exhaustion.md), cite what it checked and say what would reopen the search. A promising avenue keeps the question open. If access is the only obstacle, the question stays blocked.
 
 </details>
 
@@ -169,7 +169,7 @@ The local viewer works offline. Research may use online archives and your AI pro
 
 - [Installation and recovery](docs/USAGE.md) · [Backups, GEDCOM, CSV, JSON and PDF](docs/EXCHANGE.md)
 - [Research methods](references/research.md) · [Reusing evidence](references/retrieval.md) · [Responsible archive requests](references/archive-requests.md)
-- [Skill instructions](SKILL.md) · [Journal commands](references/journal.md) · [Reproducible builds](docs/USAGE.md#repeatable-html-builds) · [Contributing](CONTRIBUTING.md)
+- [Skill instructions](SKILL.md) · [Journal commands](references/journal.md) · [Reproducible builds](docs/USAGE.md#repeatable-html-builds) · [How the code fits together](CONTRIBUTING.md#how-the-code-fits-together) · [Contributing](CONTRIBUTING.md#before-submitting)
 
 Created by Denis Vitchevsky · [MIT license](LICENSE)<br>
 The interview adapts [Matt Pocock’s grill-me](https://github.com/mattpocock/skills) under its [original MIT license](assets/grill-me/LICENSE).

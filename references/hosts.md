@@ -34,7 +34,7 @@ Every pace uses the same interview, review and explicit launch. Persistent mode 
 
 1. Save one research question, ranked leads, permitted alternatives, exclusions, stop conditions and an optional deadline with its offset. Check scope and time before each batch. Long runtime gives no additional permissions.
 2. Choose one bounded range or discriminating lookup. Check prior work before fetching. Reuse transcriptions and split inspected ranges at gaps. Commit observations before asking for more material. Confirm the next legal range independently of previous unreadable pages.
-3. After three inconclusive completed searches, three checkpoints on a long task, or sooner when the method is weak, record why a changed approach could resolve the question. Use the [lead assessment](exhaustion.md) to switch methods or park the lead with a reopening condition. Never repeat a search to fill time.
+3. When the journal signals review or a method looks weak, record why a changed approach could resolve the question. Use the [lead assessment](exhaustion.md) to switch methods or park the lead with a reopening condition. Never repeat a search to fill time.
 4. After interruption or context loss, start with `resume` and [the research card](resume.md). Check latest relevant corrections and unfinished work. Reconcile partial work before claiming new work. Resume within the original deadline and current scope.
 5. Stop at the agreed outcome, user stop, time limit or exhaustion of useful authorized routes. Record findings, contradictions, reviewed scope, open work and next discriminating check. Give the user a concise delta and file locations.
 

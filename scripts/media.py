@@ -20,7 +20,7 @@ def validate(row):
 
 
 def register(j,row):
-    from exchange import canonical_attachment
+    from managed_files import canonical_attachment
     validate(row)
     for i in row.get('subjects',[]):
         j.one('people',i)

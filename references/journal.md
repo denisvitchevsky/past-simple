@@ -97,7 +97,7 @@ Substitute the returned task ID for TICKET. After interruption use `get tasks TI
 - Use an archive ID for source in a range. Evidence citations in sources refer to registered source IDs. A non-ranged reservation needs a query only. Omit through for non-ranged observations.
 - Positions are inclusive and must align with the step. Side defaults to page. Use front and back consistently for separate views. Split batches by outcome. Different questions need distinct leads even for the same image. Explain any repeated work in the repeat field.
 - Use progress for an intermediate observation. Use record for the last observation or to close early. Candidate and evidence outcomes require sources. Missing, inaccessible and unreadable are gaps. Track them separately from the next permitted position of an open task. For a cancellation close with outcome cancelled and a result explaining why. Omit through. Never infer a no-match for the unseen remainder.
-- After three inconclusive searches or three checkpoints on one open task, follow the [lead assessment](exhaustion.md). Settle pending work before `assess L1 FILE`. Use `review L1 FILE` with a plain text rationale only for evidence or import review flags. It cannot reset the search counter. Use `reopen L1` when the blocker clears or new evidence appears.
+- Use the [assessment rules](exhaustion.md) for `review` and `reassess` signals. Settle pending work before `assess L1 FILE`. Use `review L1 FILE` with a plain text rationale only for evidence or import review flags. It cannot reset the search counter. Use `reopen L1` when the blocker clears or new evidence appears.
 
 ## Revise and deliver
 

@@ -1,14 +1,9 @@
 """Synthetic document collections, attachment integrity and sharing boundaries."""
 import json
-import unittest
-import test_core
+from project_case import ProjectCase
 
 
-class Media(unittest.TestCase):
-    setUp=test_core.Case.setUp
-    seed=test_core.Case.seed
-    call=test_core.Case.call
-    start=test_core.Case.start
+class Media(ProjectCase):
 
     def build(self,*args):
         self.call('html',*args)

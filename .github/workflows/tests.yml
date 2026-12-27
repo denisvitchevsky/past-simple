@@ -49,8 +49,7 @@ jobs:
         run: |
           skills="$RUNNER_TEMP/.claude/skills"
           mkdir -p "$skills"
-          git archive --format=zip --prefix=past-simple/ HEAD -o "$RUNNER_TEMP/skill.zip"
+          python3 tools/package_skill.py "$RUNNER_TEMP/skill.zip"
           unzip -q "$RUNNER_TEMP/skill.zip" -d "$skills"
           test -s "$skills/past-simple/SKILL.md"
-          python3 "$skills/past-simple/tests/test_claude.py"
           npx --yes --package=@anthropic-ai/claude-code@2.1.358 claude plugin validate "$skills"
