@@ -12,7 +12,7 @@ import unicodedata
 
 from store import (Journal, KINDS, atomic, digest, encode, identifier, init, recover,
                    require, safe, stamp, uid, validate_db, references, validate_links)
-from research import (needs_review, propagate_review, audit, correct, coverage, invalidate, merge, projection, put,
+from research import (flagged_leads, needs_review, propagate_review, audit, correct, coverage, invalidate, merge, projection, put,
                       ranked, reopen, required, reserve, settle)
 
 BASE=Path.cwd().resolve()
@@ -101,26 +101,29 @@ def args():
     return p.parse_args()
 
 
-def handoff(j):
+def handoff(j, *, save_queue=False):
     active=j.active()
-    queued=ranked(j)
-    tasks=[t for t in j.all('tasks') if t['state']=='open']
-    active_leads=[x['id'] for x in j.all('leads') if x['state']=='active']
+    leads=j.all('leads')
+    tickets=j.all('tasks')
+    ready=[x['id'] for x in ranked(leads,flagged_leads(tickets))]
+    if save_queue:
+        atomic(safe(j.root,'QUEUE.json'),encode(dict(ready=ready,leads=leads)))
+    tasks=[t for t in tickets if t['state']=='open']
+    active_leads=[x['id'] for x in leads if x['state']=='active']
     return dict(phase=j.phase(),confirmed=j.confirmed(),session=active,active_leads=active_leads,
                 pending=[{k:v for k,v in t.items() if k not in ('query','repeat','begin')} for t in tasks],
-                next=[x['id'] for x in queued[:10]],ready=len(queued))
+                next=ready[:10],ready=len(ready))
 
 
 def refresh(j):
     with j.transaction():
-        status=handoff(j)
+        status=handoff(j,save_queue=True)
         # No free-form user or archive text is interpreted as Markdown.
         view={**status,'session':{k:v for k,v in status['session'].items() if k!='focus'}}
         lines=['# Past Simple · private handoff','','Read INTAKE.md before continuing.',
                'Check pending work before repeating any search. See QUEUE.json for next actions.',
                '','```json',json.dumps(view,ensure_ascii=False,indent=2).replace(chr(96),'\\u0060'),'```',
                '', 'Run resume using the installed skill’s scripts/work.py from the project folder.']
-        atomic(safe(j.root,'QUEUE.json'),encode(dict(ready=[x['id'] for x in ranked(j)],leads=j.all('leads'))))
         atomic(safe(j.root,'HANDOFF.md'),'\n'.join(lines)+'\n')
 
 
@@ -267,9 +270,10 @@ def html(j,a):
     else:
         data['changes']=[dict(id=str(seq),text=f'{kind} · {i}',date=date) for seq,kind,i,date in
             j.db.execute('SELECT seq,kind,id,stamp FROM versions ORDER BY seq DESC LIMIT 25')]
-        order={row['id']:i for i,row in enumerate(ranked(j))}
+        flagged=flagged_leads(data['tasks'])
+        order={row['id']:i for i,row in enumerate(ranked(data['leads'],flagged))}
         for lead in data['leads']:
-            if needs_review(lead):
+            if needs_review(lead) or lead['id'] in flagged:
                 lead['review_needed']=True
         data['leads'].sort(key=lambda row:order.get(row['id'],len(order)))
         from media import enrich
@@ -443,7 +447,7 @@ def command(j,a):
     if cmd in ('refresh','status'):
         return handoff(j)
     if cmd=='next':
-        return ranked(j)[:10]
+        return ranked(j.all('leads'),flagged_leads(j.all('tasks')))[:10]
     if cmd=='audit':
         issues=audit(projection(j.data()))
         if a.limit is None:
@@ -546,7 +550,10 @@ def command(j,a):
         correct(j,a.id,json.loads(read(a.file)))
         return 'Correction saved'
     lead=j.one('leads',a.lead)
-    tickets=[t for t in j.all('tasks') if t['lead']==a.lead]
+    tasks=j.all('tasks')
+    if cmd=='reserve':
+        return reserve(j,lead,json.loads(read(a.file)),a.worker,tasks)
+    tickets=[t for t in tasks if t['lead']==a.lead]
     pending=any(t['state']=='open' for t in tickets)
     if cmd=='claim':
         require(not any(t.get('review_needed') for t in tickets),'Review flagged tickets first')
@@ -578,8 +585,6 @@ def command(j,a):
         require(lead.get('state') not in ('active','ready'),'Already active or ready')
         reopen(j,lead,'Explicitly reopened')
         return 'Reopened'
-    elif cmd=='reserve':
-        return reserve(j,lead,json.loads(read(a.file)),a.worker)
     else:
         raise ValueError('Unknown command')
     j.save('leads',lead)

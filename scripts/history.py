@@ -13,9 +13,10 @@ FIELDS = {
 
 
 def annotate(j, data):
-    runs = [(start, end, run, json.loads(settings))
-            for start, end, run, settings in j.db.execute(
-                'SELECT started,ended,id,settings FROM runs ORDER BY started,id')]
+    runs = []
+    for start,end,run,raw in j.db.execute('SELECT started,ended,id,settings FROM runs ORDER BY started,id'):
+        settings=json.loads(raw)
+        runs.append((start,end,run,settings.get('after_seq'),settings.get('through_seq')))
     starts = [r[0] for r in runs]
     rows = {(k, r['id']): r for k in FIELDS for r in data[k]}
     previous = {}
@@ -33,9 +34,8 @@ def annotate(j, data):
         index = bisect_right(starts, when) - 1
         tick = dict(seq=seq, when=when)
         if index >= 0:
-            start, end, run, settings = runs[index]
+            start, end, run, after, through = runs[index]
             # Closed edits can occur in the same second as finish.
-            after, through = settings.get('after_seq'), settings.get('through_seq')
             started = seq > after if after is not None else when > start
             within = seq <= through if through is not None else not end or when < end
             if started and within:

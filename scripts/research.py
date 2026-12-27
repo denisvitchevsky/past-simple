@@ -235,14 +235,13 @@ def coverage_runs(j,who):
     return runs
 
 
-def reserve(j,lead,obj,worker,proof=None):
+def reserve(j,lead,obj,worker,tasks,proof=None):
     j.require_active()
     required(obj,'query')
     if 'repeat' in obj:
         required(obj,'repeat')
     require(lead['state']=='active' and lead.get('worker')==worker,'Claim lead with this worker first')
-    require(not lead.get('review_needed') and not any(t.get('review_needed') and t['lead']==lead['id']
-            for t in j.all('tasks')),'Recheck flagged lead and tickets before reserving')
+    require(not lead.get('review_needed'),'Recheck flagged lead before reserving')
     require(lead.get('dry',0)<3,'Review after three inconclusive searches')
     t=dict(id=uid(),lead=lead['id'],query=obj['query'],worker=worker,state='open',started=stamp(),repeat=obj.get('repeat',''))
     if any(k in obj for k in ('source','side','start','end','step')):
@@ -253,13 +252,14 @@ def reserve(j,lead,obj,worker,proof=None):
         seen=coverage(j,key(t))
         require(not any(p in seen for p in positions(t)) or str(t['repeat']).strip(), 'Give repeat reason for previously observed range')
     hints=set()
-    for prior in j.all('tasks'):
+    for prior in tasks:
         if prior['lead']!=t['lead']:
             if len(hints)<5 and (('source' in t and t['source']==prior.get('source') and
                     t['side']==prior['side'] and max(t['start'],prior['start'])<=min(t['end'],prior['end']))
                     or ('source' not in t and t['query']==prior['query'])):
                 hints.add(prior['lead'])
             continue
+        require(not prior.get('review_needed'),'Review flagged tickets before reserving')
         require(prior['state']!='open','Settle the existing task first')
         if 'start' not in t and ' '.join(t['query'].casefold().split())==' '.join(prior['query'].casefold().split()):
             require(str(t['repeat']).strip(),'Explain repeated query')
@@ -358,12 +358,14 @@ def recount(j,lead):
     lead['dry']=dry
 
 
-def ranked(j,flagged=None):
-    if flagged is None:
-        flagged={t['lead'] for t in j.all('tasks') if t.get('review_needed')}
+def flagged_leads(tasks):
+    return {t['lead'] for t in tasks if t.get('review_needed')}
+
+
+def ranked(leads,flagged):
     scores={'value':2,'discrimination':2,'accessibility':1,'reliability':1,'effort':-1}
     rows=[]
-    for lead in j.all('leads'):
+    for lead in leads:
         if lead['id'] in flagged or lead['state']!='ready' or lead.get('dry',0)>=3 or lead.get('review_needed'):
             continue
         vals=lead.get('scores',{})

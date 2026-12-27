@@ -40,6 +40,10 @@ class Repairs(unittest.TestCase):
             j.save('leads',dict(j.one('leads','A'),review_needed=False))
         self.assertIn('A',json.loads(self.call('resume'))['review'])
         self.assertNotIn('A',[row['id'] for row in json.loads(self.call('next'))])
+        self.call('html')
+        page=(self.root/'reference.html').read_text(encoding='utf8')
+        data=json.loads(page.split('id="family-data" type="application/json">')[1].split('</script>')[0])
+        self.assertTrue(next(row for row in data['leads'] if row['id']=='A')['review_needed'])
         self.call('claim','A',ok=False)
         self.call('begin','A','-',obj=dict(request_id='later',query='next'),ok=False)
         self.call('review','A','-',obj='checked lead and tickets')
@@ -51,6 +55,20 @@ class Repairs(unittest.TestCase):
         for kind,key in [('events',event),('tasks',t['ticket']),('claims','C')]:
             self.assertFalse(self.get(kind,key).get('review_needed'))
         self.call('check')
+
+    def test_task_reads(self):
+        from unittest.mock import patch
+        from store import Journal
+        from work import refresh
+        from workflow import begin
+        self.seed()
+        j=Journal(self.root)
+        with contextlib.closing(j.db), patch.object(j,'all',wraps=j.all) as reads:
+            with j.transaction():
+                begin(j,'@next','main',dict(request_id='one',query='test'))
+            refresh(j)
+            self.assertEqual(sum(c.args==('tasks',) for c in reads.call_args_list),2)
+            self.assertEqual(sum(c.args==('leads',) for c in reads.call_args_list),2)
 
     def test_closed_edits_do_not_launch(self):
         self.call('confirm')

@@ -4,7 +4,7 @@ import hashlib
 import json
 from collections import Counter
 
-from research import needs_review, ranked, required, reserve, settle
+from research import flagged_leads, needs_review, ranked, required, reserve, settle
 from store import digest, encode, identifier, require, safe, stamp
 
 
@@ -12,10 +12,10 @@ def fingerprint(obj):
     return hashlib.sha256(encode(obj).encode()).hexdigest()
 
 
-def receipt(j,verb,target,worker,obj):
+def receipt(tasks,verb,target,worker,obj):
     token=identifier(obj['request_id'])
     value=fingerprint([verb,target,worker,obj])
-    for task in j.all('tasks'):
+    for task in tasks:
         for name in ('begin','complete'):
             saved=task.get(name,{})
             if saved.get('token')==token:
@@ -25,17 +25,18 @@ def receipt(j,verb,target,worker,obj):
 
 
 def begin(j,lead_id,worker,obj):
-    task,proof=receipt(j,'begin',lead_id,worker,obj)
+    tasks=j.all('tasks')
+    task,proof=receipt(tasks,'begin',lead_id,worker,obj)
     if proof:
         j.require_active()
         if lead_id=='@next':
-            choices=ranked(j)
+            choices=ranked(j.all('leads'),flagged_leads(tasks))
             require(choices,'No actionable lead')
             lead_id=choices[0]['id']
         lead=j.one('leads',lead_id)
         require(lead['state']=='ready','Lead already claimed or unavailable')
         lead.update(state='active',worker=identifier(worker))
-        ticket=reserve(j,lead,obj,worker,proof)
+        ticket=reserve(j,lead,obj,worker,tasks,proof)
         j.save('leads',lead)
         task=j.one('tasks',ticket)
     return dict(ticket=task['id'],lead=task['lead'],state=task['state'],task_rev=task['_rev'],
@@ -43,7 +44,7 @@ def begin(j,lead_id,worker,obj):
 
 
 def complete(j,ticket,worker,obj,load):
-    prior,proof=receipt(j,'complete',ticket,worker,obj)
+    prior,proof=receipt(j.all('tasks'),'complete',ticket,worker,obj)
     if prior:
         return dict(prior['complete']['result'],replay=True)
     task=j.one('tasks',ticket)
@@ -149,9 +150,9 @@ def resume(j,limit,queries):
     leads=j.all('leads')
     # A pre-RC17 journal can have unresolved task flags on an otherwise clear lead.
     tasks=j.all('tasks')
-    flagged={t['lead'] for t in tasks if t.get('review_needed')}
+    flagged=flagged_leads(tasks)
     review=[x['id'] for x in leads if needs_review(x) or x['id'] in flagged]
-    ready=ranked(j,flagged)
+    ready=ranked(leads,flagged)
     assess=[x['id'] for x in leads if x['state'] in ('active','ready') and x.get('dry',0)>=3]
     pending=[]
     owners={}
