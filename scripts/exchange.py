@@ -1,5 +1,5 @@
 """Private genealogy exchange. Portable files use UTF-8 and relative names."""
-from collections import Counter
+from collections import Counter, defaultdict
 import csv
 import datetime as dt
 import hashlib
@@ -102,10 +102,11 @@ def _managed(name):
     _safe_name(name)
     _need(name in (_DB, "INTAKE.md") or name.startswith("Research/"),
           f"Unexpected archive member {name!r}")
-    _need(not re.search(r'(?i)(?:^|/)(?:credentials?|secret[s]?|password[s]?|id_rsa|id_ed25519|'
-                        r'api[_-]?keys?|access[_-]?tokens?|cookies)(?:[./_-]|$)|'
+    _need(not re.search(r'(?i)(?:^|/)(?:credentials?|password[s]?|id_rsa|id_ed25519|'
+                        r'api[_-]?keys?|access[_-]?tokens?)(?:[./_-]|$)|'
+                        r'(?:^|/)(?:secrets?|cookies)(?![-_][^/]+\.(?:pdf|jpe?g|png|tiff?)$)(?:[./_-]|$)|'
                         r'\.(?:pem|p12|pfx|key|env|kdbx|lnk|url|desktop)$', name),
-          f"Remove credentials and shortcuts from the managed journal before backup {name!r}")
+          f"Keep secrets and shortcuts outside Research/. For ordinary evidence, register a copy under a portable filename instead of {name!r}")
     _need(name.rsplit("/", 1)[-1].casefold() != "thumbs.db", f"Excluded metadata {name!r}")
 
 
@@ -203,7 +204,7 @@ def backup(journal_dir, destination_zip):
         def collect(folder):
             for path in sorted(folder.iterdir()):
                 _need(not _link(path), f"Linked media is unsupported {path.relative_to(journal)!s}")
-                if path.name in (".DS_Store", "Thumbs.db"):
+                if path.name.casefold() in (".ds_store", "thumbs.db") and path.is_file():
                     continue
                 if path.is_dir():
                     collect(path)
@@ -329,7 +330,6 @@ def _gedcom(data):
     persons = {p["id"]: p for p in data.get("people", [])}
     ptr = {pid: f"@I{n}@" for n, pid in enumerate(persons, 1)}
     sources = {s["id"]: f"@S{n}@" for n, s in enumerate(data.get("sources", []), 1)}
-    families = []
     records = {pid: [] for pid in ptr}
     links = {pid: [] for pid in ptr}
 
@@ -347,28 +347,83 @@ def _gedcom(data):
             _need(sid in sources, "Missing source in GEDCOM export")
             lines.append(f"{level} SOUR {sources[sid]}")
 
-    for row in data.get("claims", []):
-        records[row["person"]].append(row)
     confirmed = ("documented", "established")
+    partnerships = {}
+    parent_groups = defaultdict(list)
+    # Siblings can share a family only when the complete approved adult set and
+    # any original family pointers agree. Do not invent another parent.
+    groups = {}
     for row in data.get("relations", []):
         a, b = row["a"], row["b"]
         kind = row["kind"]
-        if not row.get("review_needed") and row["status"] in confirmed and kind in ("parent", "adoptive", "partner"):
-            fid = f"@F{len(families) + 1}@"
-            families.append((fid, row))
-            links[a].append(("FAMS", fid, ""))
-            if kind == "partner":
-                links[b].append(("FAMS", fid, ""))
-            else:
-                links[b].append(("FAMC", fid, "ADOPTED" if kind == "adoptive" else ""))
-        else:
+        if row.get("review_needed") or row["status"] not in confirmed or kind not in ("parent", "adoptive", "partner"):
             records[a].append(dict(row, text=f"Related person {persons[b]['name']} ({ptr[b]})", kind=kind))
+            continue
+        family = row.get("gedcom_family", "")
+        _need(isinstance(family, str), "Expected a GEDCOM family identifier")
+        if kind == "partner":
+            partnerships[row["id"]] = row
+            groups.setdefault((family, tuple(sorted((a, b)))), []).append(row)
+        else:
+            parent_groups[family, b, kind].append(row)
+    memberships = defaultdict(list)
+    for (family, child, kind), edges in parent_groups.items():
+        adults = tuple(sorted({edge["a"] for edge in edges}))
+        # GEDCOM has only two adult slots per family. Preserve all links when
+        # there are more adults, without picking an arbitrary pair.
+        for adult_set in ([adults] if len(adults) <= 2 else [(p,) for p in adults]):
+            rows = [edge for edge in edges if edge["a"] in adult_set]
+            memberships[family, adult_set].append((child, kind, rows))
 
-    marriages = {}
+    marriages = defaultdict(list)
     for claim in data.get("claims", []):
-        if (claim.get("kind") == "marriage" and claim.get("family_relation")
-                and claim["status"] in confirmed and not claim.get("review_needed")):
-            marriages.setdefault(claim["family_relation"], []).append(claim)
+        rid = claim.get("family_relation")
+        if claim.get("kind") == "marriage" and rid:
+            relation = partnerships.get(rid)
+            pair = [relation["a"], relation["b"]] if relation else []
+            if not pair or claim.get("family_pair") != pair or claim["person"] not in pair:
+                claim = dict(claim, review_needed=True)
+            elif claim["status"] in confirmed and not claim.get("review_needed"):
+                marriages[rid].append(claim)
+        records[claim["person"]].append(claim)
+
+    families = []
+    for key in dict.fromkeys([*groups, *memberships]):
+        adults = key[1]
+        rows = groups.get(key, [])
+        children = memberships.get(key, [])
+        # Multiple unions between the same adults without a distinguishing
+        # record must stay separate from the children's unassigned family.
+        entries = [(r, children if len(rows) == 1 else []) for r in rows]
+        if children and len(rows) != 1:
+            entries.append((None, children))
+        for union, children_here in entries:
+            fid = f"@F{len(families) + 1}@"
+            edges = [r for _, _, edges in children_here for r in edges]
+            if union:
+                edges.insert(0, union)
+            role_hints = defaultdict(set)
+            for edge in edges:
+                role = edge.get("gedcom_role")
+                if role in ("HUSB", "WIFE"):
+                    role_hints[edge["a"]].add(role)
+            for person in adults:
+                if not role_hints[person]:
+                    role = {"F": "WIFE", "M": "HUSB"}.get(str(persons[person].get("sex", "")).upper())
+                    if role:
+                        role_hints[person].add(role)
+            roles = {}
+            for person in adults:
+                hints = role_hints[person]
+                if len(hints) == 1:
+                    roles.setdefault(next(iter(hints)), person)
+            for person in adults:
+                if person not in roles.values():
+                    roles["WIFE" if "HUSB" in roles else "HUSB"] = person
+                links[person].append(("FAMS", fid, ""))
+            for child, kind, _ in children_here:
+                links[child].append(("FAMC", fid, "ADOPTED" if kind == "adoptive" else ""))
+            families.append((fid, roles, children_here, edges, union))
 
     for pid, person in persons.items():
         lines.append(f"0 {ptr[pid]} INDI")
@@ -399,16 +454,24 @@ def _gedcom(data):
                 flag = "uncertain · review needed" if any(
                     r.get("review_needed") and r.get("kind") == key for r in records[pid]) else "unverified summary"
                 line(1, "NOTE", f"[{flag}] {key} {person[key]}")
-    for fid, row in families:
-        lines.extend([f"0 {fid} FAM", f"1 HUSB {ptr[row['a']]}",
-                      "1 " + ("WIFE" if row["kind"] == "partner" else "CHIL") + " " + ptr[row["b"]]])
-        line(1, "NOTE", f"[{row['status']}] {row['kind']} · {row['reasoning']}")
-        cite(1, row)
-        if row["kind"] == "partner":
+    for fid, roles, children, edges, union in families:
+        lines.append(f"0 {fid} FAM")
+        for role in ("HUSB", "WIFE"):
+            if role in roles:
+                lines.append(f"1 {role} {ptr[roles[role]]}")
+        for child, _, _ in children:
+            lines.append("1 CHIL " + ptr[child])
+        line(1, "NOTE", "Adult slots identify links only. Check sex, roles and household independently.")
+        if len(roles) == 2 and not union:
+            line(1, "NOTE", "Shared parent links only. No partnership or marriage asserted.")
+        for row in edges:
+            line(1, "NOTE", f"[{row['status']}] {row['kind']} {ptr[row['a']]} to {ptr[row['b']]} · {row['reasoning']}")
+            cite(1, row)
+        if union:
             seen = set()
-            for event in marriages.get(row["id"], []):
+            for event in marriages.get(union["id"], []):
                 signature = (event.get("date"), event.get("place"), event["text"], tuple(event["sources"]))
-                if event["person"] in (row["a"], row["b"]) and signature not in seen:
+                if signature not in seen:
                     seen.add(signature)
                     lines.append("1 MARR")
                     line(2, "DATE", _date_to_ged(event.get("date")))
@@ -543,7 +606,8 @@ def _from_gedcom(text):
         if place:
             item["place"] = place
         if relation:
-            item["family_relation"] = relation
+            item["family_relation"] = relation["id"]
+            item["family_pair"] = [relation["a"], relation["b"]]
         for child in event.children:
             if child.tag not in ("DATE", "PLAC", "TYPE", "NOTE", "SOUR"):
                 preserve(owner, child)
@@ -570,7 +634,9 @@ def _from_gedcom(text):
             if event.tag not in ("FAMS", "FAMC", "SOUR"):
                 collect_event(indi, pid, event, individual_tags)
     _need(people, "No individuals found in GEDCOM")
-    for fam in root.select("FAM"):
+    ambiguous_families = 0
+    for number, fam in enumerate(root.select("FAM"), 1):
+        parent_roles = {p.value: p.tag for p in fam.children if p.tag in ("HUSB", "WIFE")}
         parents = [p.value for p in fam.children if p.tag in ("HUSB", "WIFE") and p.value != "@VOID@"]
         kids = [c.value for c in fam.select("CHIL") if c.value != "@VOID@"]
         _need(all(x in ids for x in parents + kids), "Unresolved family pointer")
@@ -579,12 +645,20 @@ def _from_gedcom(text):
             row = dict(id=key + "R" + str(len(relations) + 1), a=ids[a], b=ids[b],
                        kind=kind, **citations(fam, *(fam.select("MARR") if kind == "partner" else [])))
             row["reasoning"] += " " + note
+            row["gedcom_family"] = f"{key}F{number}"
+            row["gedcom_role"] = parent_roles[a]
             relations.append(row)
-            return row["id"]
+            return row
 
         partner = None
         if len(parents) == 2:
-            partner = relate(parents[0], parents[1], "partner", "Two adults listed together. Marriage unverified.")
+            union_hint = fam.select("MARR") or any(
+                re.match(r"^\[(documented|established)\] partner ", note.value)
+                for note in fam.select("NOTE"))
+            if union_hint or not kids:
+                partner = relate(parents[0], parents[1], "partner", "Two adults listed together. Marriage unverified.")
+            else:
+                ambiguous_families += 1
         for event in fam.children:
             if event.tag not in ("HUSB", "WIFE", "CHIL", "SOUR"):
                 if not parents:
@@ -599,6 +673,8 @@ def _from_gedcom(text):
             for parent in parents:
                 relate(parent, kid, kind, f"PEDI {ped or 'unspecified'} STAT {state or 'unspecified'}")
     notice = _GED_LOSS
+    if ambiguous_families:
+        notice += f" {ambiguous_families} shared-parent families have no explicit union. Check adult roles."
     if preserved:
         notice += " Skipped structured mapping. Check raw notes for " + ", ".join(
             f"{tag} ({count})" for tag, count in sorted(preserved.items())) + "."

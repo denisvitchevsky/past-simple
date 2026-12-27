@@ -60,7 +60,7 @@ coverage L1 A1 --side page
 release L1
 ```
 
-Substitute the returned task ID for TICKET. Keep the event ID for each observation. Example files in order follow.
+Substitute the returned task ID for TICKET. Keep the event ID for each observation. Example files in order follow. Replace TASK_REV_FROM_PROGRESS with the task_rev returned by the preceding progress command.
 
 ```json
 {"query":"Check both surname variants in the marriage register","source":"A1","side":"page","start":1,"end":5,"step":1}
@@ -71,7 +71,7 @@ Substitute the returned task ID for TICKET. Keep the event ID for each observati
 ```
 
 ```json
-{"through":5,"outcome":"unreadable","result":"Images 4–5 obscured. Seek a duplicate."}
+{"task_rev":"TASK_REV_FROM_PROGRESS","through":5,"outcome":"unreadable","result":"Images 4–5 obscured. Seek a duplicate."}
 ```
 
 - Use an archive ID for source in a range. Evidence citations in sources refer to registered source IDs. A non-ranged reservation needs a query only. Omit through for non-ranged observations.
@@ -102,3 +102,14 @@ Before opening a site, use `find -` with a literal term on stdin to check IDs an
 ## Revisions
 
 Fetch the latest object before editing it. Copy its exact `_rev` into a full replacement and include a fresh `change_reason` for each evidence edit. Stale edits fail. Retain all fields that should survive. For a verified replacement file, supply `replace_digest` with its previously registered SHA-256 after checking the change. A changed record loses existing sharing approval. Changing the intake revokes approvals on reconfirmation. Review dependent findings explicitly, recording a reason when removing a review flag. Approve a source before its claims and a person before linked relationships.
+
+## Changes in 0.1.0-rc.2
+
+- Keep the worker ID consistent across claim, reserve, progress, record, review and release. Use --worker NAME on each of these commands. An observation returns an event ID, a dependency reference, its event revision (_rev) and the next task revision (task_rev). On a new ticket the first observation may omit task_rev. Every subsequent progress or record must echo the latest task_rev. If interrupted use get tasks TICKET and copy its _rev to task_rev after checking the cursor and recorded observations. Copy the dependency into depends on conclusions drawn from that reading. Citing the same book alone does not identify a specific observation.
+- Split ranges by outcome. Record a one-image discovery separately from the surrounding checks. Supply a nonempty text reason for a repeat. Three inconclusive observations require review before the next reservation, even if they share a task.
+- To correct a reading, fetch `get events ID` first and include the current `_rev` in the correction object. Reconcile intervening edits before retrying. The correction recalculates the inconclusive streak and flags explicitly dependent conclusions. Check other claims from the same source manually.
+- Use origin for a registered upstream source ID. Use typed depends links for other dependencies. A correction propagates through derivative sources. A new fact by itself does not reopen every question for the person. Review new clues and use reopen deliberately when a blocker clears.
+- A partner-specific claim carries family_relation and an ordered family_pair. Create the partner relationship first. Once linked, do not repurpose the relation ID. Correct the evidence explicitly or create a different relationship.
+- After restoring a project, review inherited permissions, active sessions and open work. Inspect the confirmation summary with the user. A command cannot establish informed consent.
+
+- A record with missing dependencies remains under review until the missing material has been checked. Restore the evidence, update depends, clear missing_dependencies and review_needed, and document why. Resolve upstream review flags first. Review imported claims before publishing.

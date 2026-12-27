@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-rc.2 · 27 December 2026
+
+Private candidate for adversarial retesting. Same SQLite schema and viewer format. Publication pending.
+
+- Check decoded public text, protect merged identities, preserve file digests during transfer and verify citation links during recovery.
+- Protect partner-specific claims against reassignment. Group GEDCOM siblings and flag possible duplicate imports.
+- Require event revisions and worker identity. Recheck derivative sources and relevant leads. Avoid scanning the whole journal on every inserted fact.
+- Extend redaction previews to include saved session focus. Refuse private exports in Git worktrees.
+- See the journal and exchange guides for revised command requirements. Back up privately before upgrading. Use the earlier matching build to repair missing references if validation fails.
+
 ## 0.1.0-rc.1 · 27 December 2026
 
 Local release candidate. Publication is pending approval.

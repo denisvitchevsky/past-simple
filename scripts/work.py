@@ -11,8 +11,8 @@ import sys
 import unicodedata
 
 from store import (Journal, KINDS, atomic, digest, encode, identifier, init, recover,
-                   require, safe, stamp, uid, validate_db)
-from research import (audit, correct, coverage, invalidate, merge, projection, put,
+                   require, safe, stamp, uid, validate_db, references, validate_links)
+from research import (propagate_review, audit, correct, coverage, invalidate, merge, projection, put,
                       ranked, reopen, required, reserve, settle)
 
 BASE=Path.cwd().resolve()
@@ -21,6 +21,13 @@ ROOT=BASE/'genealogy-journal'
 
 def file(path):
     return safe(BASE,path)
+
+
+def output_file(name):
+    path=file(name)
+    require(not any((p/'.git').exists() for p in path.parents),
+            'Private exports and backups require a project folder outside Git.')
+    return path
 
 
 def read(path):
@@ -47,8 +54,10 @@ def args():
             sub.add_argument('--mode',choices=['guided','independent','persistent'],default='independent')
             sub.add_argument('--deadline')
             sub.add_argument('--focus')
-        if name in ('reserve','claim','release','review'):
+        if name in ('reserve','claim','release','review','progress','record'):
             sub.add_argument('--worker',default='main')
+        if name=='import':
+            sub.add_argument('--allow-overlap',action='store_true')
         if name=='get':
             sub.add_argument('id',nargs='?')
             sub.add_argument('--limit',type=int,default=20)
@@ -86,14 +95,41 @@ def refresh(j):
         atomic(safe(j.root,'HANDOFF.md'),'\n'.join(lines)+'\n')
 
 
+def folded(text):
+    # Comparison copies only. Keep the original spelling and script untouched.
+    decomposed=unicodedata.normalize("NFKD",text.casefold())
+    return ''.join(c for c in decomposed if unicodedata.category(c) not in ('Cf','Mn','Me'))
+
+
+def normalized_name(text):
+    return ''.join(c for c in folded(text) if c.isalnum())
+
+
+def protected(data):
+    # Protect every member of a merged group if any member may be living.
+    return {p.get('merged_into',p['id']) for p in data['people'] if p.get('living') is not False}
+
+
+def strings(value):
+    if isinstance(value,str):
+        yield value
+    elif isinstance(value,list):
+        for item in value:
+            yield from strings(item)
+    elif isinstance(value,dict):
+        for item in value.values():
+            yield from strings(item)
+
+
 def publish_data(data):
     from render import SHARED
     out={k:[] for k in KINDS}
+    private=protected(data)
     for k,fields in SHARED.items():
         for row in data[k]:
             if row.get('public') is not True or row.get('review_needed') or row.get('merged_into'):
                 continue
-            if k=='people' and row.get('living') is not False:
+            if k=='people' and row['id'] in private:
                 continue
             names=set(fields.split())|{'id','living','public'}
             clean={f:v for f,v in row.items() if f in names}
@@ -110,23 +146,36 @@ def public_page(data,lang,context):
     require(selected['people'],'No public deceased people explicitly approved')
     page=render.build(selected,lang,False,context,True)
     raw=page.split('<script id="family-data" type="application/json">',1)[1].split('</script>',1)[0]
-    body=encode(json.loads(raw))
-    require(not re.search(r'(?i)(?:https?://|file:|www\.|/users/|/home/|[a-z]:\\|[\w.+-]+@[\w.-]+\.|\d{3}-\d{2}-\d{4})',body),
+    body=folded('\n'.join(strings(json.loads(raw))))
+    require(not re.search(r'(?i)(?:https?://|file:|www\.|(?:research|genealogy-journal|snapshots)[/\\]|\.\.[/\\]|/users/|/home/|[a-z]:\\|[\w.+-]+@[\w.-]+\.|\d{3}-\d{2}-\d{4})',body),
             'Sharing blocked. Inspect public text for private links, paths, email or identifiers.')
-    norm=lambda x:' '.join(unicodedata.normalize('NFKC',x).casefold().split())
-    body=norm(body)
+    norm=normalized_name
+    body='\n'.join(norm(line) for line in body.split('\n'))
+    private=protected(data)
+    for name in data.get('protected_names',[]):
+        require(not norm(name) or norm(name) not in body,'Possible former living name. Review privately.')
     for p in data['people']:
-        if p.get('living') is not False:
-            for name in [p['name']]+p.get('aliases',[]):
+        if p.get('merged_into',p['id']) in private:
+            for name in strings([p['name'],p.get('aliases',[]),p.get('translations',{})]):
                 require(not norm(name) or norm(name) not in body, 'Possible living name in public text. Review privately.')
     return page
 
 
 def html(j,a):
     import render
+    validate_links(j.db)
     data=j.data()
+    propagate_review(data)
     if a.cmd=='share-check' or a.public:
         require(j.confirmed(), 'Reconfirm the current intake before sharing')
+        validate_db(j.db)
+        private=protected(data)
+        protected_ids={p['id'] for p in data['people'] if p.get('merged_into',p['id']) in private}
+        data['protected_names']=set()
+        for pid,body in j.db.execute("SELECT id,body FROM versions WHERE kind='people'"):
+            if pid in protected_ids:
+                p=json.loads(body)
+                data['protected_names'].update(strings([p.get('name'),p.get('aliases'),p.get('translations')]))
     if a.cmd=='share-check':
         page=read(a.file)
         require(any(page==public_page(data,lang,context) for lang in ('en','ru','he') for context in (False,True)),
@@ -147,56 +196,72 @@ def html(j,a):
 def load(j,raw,insert):
     require(isinstance(raw,dict) and set(raw)<=set(KINDS)-{'tasks','events'},'Unexpected import type')
     count=0
-    for k in KINDS:
+    for k in ('people','sources','relations','claims','archives','leads','hypotheses','notes'):
         if k not in raw:
             continue
         rows=raw[k] if isinstance(raw[k],list) else [raw[k]]
         for obj in rows:
             if insert:
                 obj.pop('public',None)
+                deps=obj.get('depends',[])
+                omitted=[d for d in deps if d.startswith(('events:','tasks:')) and
+                         not j.one(*d.split(':',1),optional=True)]
+                if omitted:
+                    obj.update(depends=[d for d in deps if d not in omitted],
+                               missing_dependencies=omitted,review_needed=True)
                 if k=='leads' and obj.get('state')=='active':
                     obj['state']='review'
             put(j,k,obj,insert)
             count+=1
+    validate_links(j.db)
+    for kind,row in propagate_review(j.data()):
+        j.save(kind,row)
     return count
 
 
 def redaction(j,a):
-    row=j.one(a.type,a.id)
+    require(j.db.execute('SELECT 1 FROM items WHERE kind=? AND id=? UNION ALL SELECT 1 FROM versions WHERE kind=? AND id=?',
+                         (a.type,a.id,a.type,a.id)).fetchone(), 'Unknown record')
     require(not j.active(),'Finish before redaction')
     targets={(a.type,a.id)}
-    refs={'people':('a','b','person','merged_into'),'archives':('source',),'leads':('lead',),'tasks':('ticket',)}
-    records=[(k,i,json.loads(b)) for k,i,b in j.db.execute("SELECT kind,id,body FROM versions")]
-    while True:
-        found=set()
-        for k,i,r in records:
-            if (k,i) in targets:
-                continue
-            for kind,id_ in targets:
-                if ((any(r.get(f)==id_ for f in refs.get(kind,()))) or
-                    (kind=='sources' and (id_ in r.get('sources',[]) or r.get('origin')==id_)) or
-                    (kind=='events' and id_ in r.get('conflicting_events',[])) or
-                    kind+':'+id_ in r.get('depends',[])):
-                    found.add((k,i))
-                    break
-        if not found:
-            break
-        targets.update(found)
+    edges={}
+    for k,i,b in j.db.execute("SELECT kind,id,body FROM items"):
+        row=json.loads(b)
+        links=references(k,row)
+        for ref in links:
+            edges.setdefault(ref,set()).add((k,i))
+    queue=list(targets)
+    while queue:
+        for child in edges.get(queue.pop(),()):
+            if child not in targets:
+                targets.add(child)
+                queue.append(child)
+    # A corrected item may once have referred to the subject. Remove just
+    # those superseded versions, preserving its new unrelated conclusion.
+    historical=[(seq,k,i) for seq,k,i,b in j.db.execute('SELECT seq,kind,id,body FROM versions')
+                if (k,i) not in targets and references(k,json.loads(b)).intersection(targets)]
+    focuses={i:json.loads(s) for i,s in j.db.execute('SELECT id,settings FROM runs')
+             if json.loads(s).get('focus')}
     paths=[p for p in j.root.glob('*.html') if p.name in ('reference.html','sharing-candidate.html')]
     paths+=list(safe(j.root,'snapshots').glob('*.sqlite3'))+list(j.root.glob('before-recovery-*.sqlite3'))
     for p in paths:
         safe(j.root,p)
     message='Check independent mentions, intake, managed attachments, exports, logs and external backups manually.'
     import hashlib
-    preview=dict(records=sorted(targets),remove_versions=True,files=sorted(p.name for p in paths),
+    preview=dict(historical_only=historical,clear_all_session_focus=sorted(focuses),records=sorted(targets),remove_versions=True,files=sorted(p.name for p in paths),
                  warning=message,version=j.db.execute('SELECT max(seq) FROM versions').fetchone()[0])
     fingerprint=hashlib.sha256(encode(preview).encode()).hexdigest()
     if not a.confirm:
         j.meta('redaction_preview',fingerprint)
         return preview
     require(j.meta('redaction_preview')==fingerprint,'Run redaction preview again and confirm its exact scope')
+    for i,settings in focuses.items():
+        settings['focus']=''
+        j.db.execute('UPDATE runs SET settings=? WHERE id=?',(encode(settings),i))
+    j.db.executemany('DELETE FROM versions WHERE seq=?',[(seq,) for seq,_,_ in historical])
     for table in ('items','versions'):
         j.db.executemany(f'DELETE FROM {table} WHERE kind=? AND id=?',sorted(targets))
+    validate_db(j.db)
     j.meta('redaction_preview','')
     a.purge=paths
     return 'Removed selected records and versions. '+message
@@ -268,28 +333,45 @@ def command(j,a):
     if cmd=='find':
         norm=lambda x:unicodedata.normalize('NFC',x.casefold())
         term=norm(read('-').strip() if a.term=='-' else a.term)
-        rows=[(k,i) for k,i,b in j.db.execute('SELECT kind,id,body FROM items') if term in norm(b)]
+        rows=[]
+        seen=set()
+        for k,i,b in j.db.execute('SELECT kind,id,body FROM items UNION ALL SELECT kind,id,body FROM versions'):
+            if (k,i) not in seen and any(term in norm(x) for x in strings(json.loads(b))):
+                rows.append((k,i))
+                seen.add((k,i))
+        rows.extend(('runs',i) for i,b in j.db.execute('SELECT id,settings FROM runs')
+                    if term in norm(json.loads(b).get('focus','')))
         if len(rows)>100:
             print(f'Showing 100 of {len(rows)}. Narrow the term.',file=sys.stderr)
         return rows[:100]
     if cmd=='coverage':
         return coverage(j,(a.lead,a.source,a.side))
     if cmd in ('progress','record'):
-        return settle(j,a.ticket,json.loads(read(a.file)),cmd=='record')
+        return settle(j,a.ticket,json.loads(read(a.file)),cmd=='record',a.worker)
     if cmd in ('html','share-check'):
         return html(j,a)
     if cmd=='export':
         import exchange,render
-        data=projection(j.data())
+        validate_links(j.db)
+        data=j.data()
+        propagate_review(data)
+        if a.format in ('pdf','gedcom'):
+            data=projection(data)
         if a.format=='pdf':
-            return exchange.export_data(data,a.format,file(a.file),render.build(data))
-        return exchange.export_data(data,a.format,file(a.file))
+            return exchange.export_data(data,a.format,output_file(a.file),render.build(data))
+        return exchange.export_data(data,a.format,output_file(a.file))
     if cmd!='release':
         j.require_active()
     if cmd in ('put','load','import'):
         if cmd=='import':
             import exchange
             obj=exchange.import_data(a.format,file(a.file))
+            if a.format=='gedcom' and not a.allow_overlap:
+                def names(p):
+                    return {normalized_name(v) for v in [p['name'],*p.get('aliases',[])]}-{''}
+                prior={n for p in j.all('people') for n in names(p)}
+                matches=sum(bool(names(p)&prior) for p in obj.get('people',[]))
+                require(not matches,f'{matches} potentially overlapping names. Compare in an isolated project before using --allow-overlap.')
         else:
             obj=json.loads(read(a.file))
         n=load(j,{a.type:obj} if cmd=='put' else obj,cmd!='put')
@@ -314,7 +396,8 @@ def command(j,a):
         require(lead.get('state')!='active' or lead.get('worker')==a.worker,'Review requires current owner')
         why=read(a.file).strip()
         require(why and not pending,'Settle first and provide review rationale')
-        lead.update(dry=0,reason=why)
+        last=next((o['id'] for o in reversed(j.all('events')) if o['lead']==a.lead),None)
+        lead.update(dry=0,reason=why,review_through=last)
     elif cmd=='reopen':
         require(lead.get('state') not in ('active','ready'),'Already active or ready')
         reopen(j,lead,'Explicitly reopened')
@@ -333,7 +416,7 @@ def main():
     safe(BASE,ROOT)
     if a.cmd=='restore':
         import exchange
-        target=file(a.directory)
+        target=output_file(a.directory)
         target.mkdir(mode=0o700)
         try:
             result=exchange.restore(file(a.file),target/ROOT.name)
@@ -344,7 +427,7 @@ def main():
         init(target/ROOT.name)
         j=Journal(target/ROOT.name)
         refresh(j)
-        return result
+        return str(result)+' Check inherited session and confirmation before resuming.'
     if a.cmd=='recover':
         src=file(a.file)
         require(src.parent==safe(ROOT,'snapshots'),'Choose a snapshot from this project')
@@ -356,7 +439,7 @@ def main():
     with contextlib.closing(j.db):
         if a.cmd=='backup':
             import exchange
-            return exchange.backup(ROOT,file(a.file))
+            return exchange.backup(ROOT,output_file(a.file))
         if a.cmd=='snapshot':
             return str(j.snapshot())
         if a.cmd=='recover':
@@ -373,7 +456,7 @@ def main():
         if a.cmd not in ('get','next','lookup','find','audit','status','history','check','coverage','share-check','export','html'):
             try:
                 refresh(j)
-                if a.cmd in ('start','finish'):
+                if a.cmd in ('start','finish') or hasattr(a,'purge'):
                     j.snapshot()
             except Exception as err:
                 print('Committed. Derived files or snapshot unavailable. Run refresh and snapshot. '+str(err),file=sys.stderr)

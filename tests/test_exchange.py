@@ -271,3 +271,89 @@ class ExchangeTests(unittest.TestCase):
         fake.chmod(0o700)
         with patch.dict(os.environ, PATH=str(self.root)):
             self.assertNotEqual(str(fake), ex._browser())
+
+    def test_household_groups_without_assuming_partner_or_marriage(self):
+        self.data["people"].append({"id":"P4", "name":"Second child"})
+        self.data["people"][0]["sex"] = "F"
+        self.data["people"][1]["sex"] = "M"
+        edges = self.data["relations"] = [
+            dict(id=a+b, kind="parent", a=a, b=b, reasoning="cited birth", status="documented", sources=["S1"])
+            for a in ("P1","P2") for b in ("P3","P4")]
+        result = ex._gedcom(self.data)
+        self.assertEqual(result.count("0 @F1@ FAM"), 1)
+        self.assertNotIn("0 @F2@", result)
+        self.assertIn("1 HUSB @I2@", result)
+        self.assertIn("1 WIFE @I1@", result)
+        self.assertEqual(result.count("1 CHIL @I"), 2)
+        self.assertEqual(result.count("1 FAMC @F1@"), 2)
+        self.assertEqual(result.count("1 FAMS @F1@"), 2)
+        self.assertNotIn("1 MARR", result)
+        imported = ex._from_gedcom(result)
+        self.assertEqual([r["kind"] for r in imported["relations"]], ["parent"] * 4)
+        self.assertIn("no explicit union", imported["notes"][0]["text"])
+        self.assertEqual(len({r["gedcom_family"] for r in imported["relations"]}), 1)
+        edges.append(dict(edges[0], id="partner1", kind="partner", a="P1", b="P2"))
+        confirmed = ex._gedcom(self.data)
+        self.assertNotIn("0 @F2@", confirmed)
+        self.assertNotIn("1 MARR", confirmed)
+        self.assertEqual(sum(r["kind"]=="partner" for r in ex._from_gedcom(confirmed)["relations"]),1)
+
+    def test_stale_pair_and_unlinked_marriage(self):
+        pair = self.data["relations"][1]
+        pair["kind"] = "partner"
+        original = [pair["a"], pair["b"]]
+        event = self.data["claims"][0]
+        event.update(kind="marriage", family_relation=pair["id"], family_pair=original)
+        text = ex._gedcom(self.data)
+        self.assertIn("1 MARR\n", text)
+        imported = ex._from_gedcom(text)
+        edge = next(r for r in imported["relations"] if r["kind"] == "partner")
+        for claim in (r for r in imported["claims"] if r["kind"] == "marriage"):
+            self.assertEqual(claim["family_pair"], [edge["a"], edge["b"]])
+        pair["a"] = "P1"
+        self.assertNotIn("1 MARR", ex._gedcom(self.data))
+        self.assertIn("[uncertain · review needed] marriage", ex._gedcom(self.data))
+        pair["a"] = original[0]
+        del event["family_pair"]
+        self.assertNotIn("1 MARR", ex._gedcom(self.data))
+        event["family_pair"] = original
+        pair["id"] = "other"
+        self.assertNotIn("1 MARR", ex._gedcom(self.data))
+
+    def test_preserve_maternal_slot_and_separate_unions(self):
+        tree = """0 HEAD
+1 GEDC
+2 VERS 7.0
+0 @A@ INDI
+1 NAME A
+0 @B@ INDI
+1 NAME B
+0 @C@ INDI
+1 NAME C
+0 @F1@ FAM
+1 WIFE @A@
+1 CHIL @B@
+0 @F2@ FAM
+1 WIFE @A@
+1 CHIL @C@
+0 TRLR"""
+        data = ex._from_gedcom(tree)
+        for edge in data["relations"]:
+            edge["status"] = "established"
+        text = ex._gedcom(data)
+        self.assertEqual(text.count("1 WIFE @I1@"), 2)
+        self.assertNotIn("1 HUSB", text)
+        self.assertEqual(text.count("1 CHIL"), 2)
+
+    def test_hyphenated_evidence_filename(self):
+        root, _ = self._backup()
+        evidence = root / "Research" / "Secret-letter.pdf"
+        evidence.write_bytes(b"fictional")
+        self.assertEqual(ex.canonical_attachment(root, "Research/Secret-letter.pdf"), "Research/Secret-letter.pdf")
+        target = self.root / "new.zip"
+        ex.backup(root, target)
+        with zipfile.ZipFile(target) as z:
+            self.assertIn("Research/Secret-letter.pdf", z.namelist())
+        (root / "Research" / "secrets-private.json").write_text("{}", encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "secrets-private.json"):
+            ex.backup(root, self.root / "blocked.zip")

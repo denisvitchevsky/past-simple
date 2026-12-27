@@ -65,9 +65,9 @@ class Case(unittest.TestCase):
         self.call('record',t,'-',obj=dict(through=3,result='seen',outcome='evidence'),ok=False)
         r=json.loads(self.call('progress',t,'-',obj=dict(through=1,result='seen',outcome='no-match')))
         self.assertEqual(r['first_remaining'],3)
-        self.call('correct',r['event'],'-',obj=dict(outcome='unreadable',result='faded',change_reason='image review'))
+        self.call('correct',r['event'],'-',obj=dict(_rev=r['_rev'],outcome='unreadable',result='faded',change_reason='image review'))
         self.assertEqual(json.loads(self.call('status'))['pending'][0]['cursor'],3)
-        self.call('record',t,'-',obj=dict(through=5,result='seen',outcome='candidate',sources=['S']))
+        self.call('record',t,'-',obj=dict(task_rev=r['task_rev'],through=5,result='seen',outcome='candidate',sources=['S']))
         self.assertEqual(json.loads(self.call('coverage','A','Vol')),{'1':'unreadable','3':'candidate','5':'candidate'})
         for args in [('B','Vol'),('A','vol'),('A','Vol','--side','back')]:
             self.assertEqual(self.call('coverage',*args),'{}')
@@ -164,7 +164,7 @@ class Case(unittest.TestCase):
         self.call('review','A','-',obj='new',ok=False)
         self.call('reopen','A',ok=False)
         t=self.call('reserve','A','-','--worker','w1',obj=dict(query='old'))
-        event=json.loads(self.call('record',t,'-',obj=dict(outcome='no-match',result='done')))['event']
+        event=json.loads(self.call('record',t,'-','--worker','w1',obj=dict(outcome='no-match',result='done')))['event']
         self.call('release','A','--worker','w1')
         old=json.loads(self.call('get','leads','A'))
         self.call('put','leads','-',obj=dict(old,person='Q'),ok=False)

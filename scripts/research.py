@@ -1,7 +1,7 @@
 """Genealogical evidence rules and resumable, question-scoped archive searches."""
-from collections import defaultdict
+from collections import defaultdict, deque
 import re
-from store import KINDS, digest, encode, identifier, require, safe, stamp, uid
+from store import KINDS, digest, encode, identifier, references, require, safe, stamp, uid
 
 STATUS = 'documented established probable possible testimony disputed excluded'.split()
 GAPS = {'missing','inaccessible','unreadable'}
@@ -27,31 +27,29 @@ def reopen(j, lead, why):
     j.save('leads',lead)
 
 
-def invalidate(j, kind, i, people=()):
-    """Propagate explicit dependencies. Never turn a newly found alias into proof."""
-    changed={kind+':'+i}
-    people=set(people)
-    found=True
-    while found:
-        found=False
-        for k in ('claims','relations','hypotheses','leads'):
-            for o in j.all(k):
-                name=k+':'+o['id']
-                if name in changed:
-                    continue
-                depends=set(o.get('depends',[])) | {'sources:'+s for s in o.get('sources',[])}
-                if k in ('claims','relations'):
-                    depends.update('people:'+o[f] for f in ('a','b','person') if o.get(f))
-                if not depends.intersection(changed) and not (k=='leads' and o.get('person') in people):
-                    continue
-                changed.add(name)
-                found=True
-                people.update(o[f] for f in ('a','b','person') if o.get(f))
-                o['review_needed']=True
-                o['public']=False
-                if k=='leads' and o.get('state') in ('resolved','exhausted','blocked'):
-                    o.update(state='ready',worker='',reason='Recheck after change to '+kind+':'+i)
-                j.save(k,o)
+def invalidate(j,kind,i,extra=()):
+    """Breadth-first propagation through real dependencies only, including derivative sources."""
+    edges=defaultdict(set)
+    records={}
+    for k in ('sources','claims','relations','hypotheses','leads','notes','events','tasks'):
+        for row in j.all(k):
+            key=(k,row['id'])
+            records[key]=row
+            for parent in references(k,row):
+                edges[parent].add(key)
+    seen={(kind,i),*extra}
+    todo=deque(seen)
+    while todo:
+        for key in edges[todo.popleft()]:
+            if key in seen:
+                continue
+            seen.add(key)
+            todo.append(key)
+            o=records[key]
+            o.update(review_needed=True,public=False)
+            if key[0]=='leads' and o.get('state') in ('resolved','exhausted'):
+                o.update(state='ready',worker='',reason=f'Recheck after change to {kind}:{i}')
+            j.save(key[0],o)
 
 
 def put(j,kind,obj,insert=False):
@@ -74,7 +72,7 @@ def put(j,kind,obj,insert=False):
     if kind=='people':
         require(isinstance(obj.get('aliases',[]),list) and all(isinstance(n,str) for n in obj.get('aliases',[])), 'Aliases must be strings')
         require(obj.get('living') is None or type(obj['living']) is bool,'Use a boolean for living')
-        require(obj.get('merged_into')==(old or {}).get('merged_into'), 'Use merge or split')
+        require(insert or obj.get('merged_into')==(old or {}).get('merged_into'), 'Use merge or split')
     for field in ('photo','path'):
         if obj.get(field):
             from exchange import canonical_attachment
@@ -83,9 +81,23 @@ def put(j,kind,obj,insert=False):
             p=safe(j.root,obj[field])
             require((j.root/'Research') in p.parents and p.is_file(), 'Use an existing local Research/ attachment')
             current=digest(p)
+            if not old and 'sha256' in obj:
+                require(obj['sha256']==current,'Attachment digest mismatch. Supply the original file before importing.')
             if old and old.get('sha256') and old['sha256']!=current:
                 require(obj.pop('replace_digest',None)==old['sha256'],'Attachment changed. Verify it and provide replace_digest with the previous checksum.')
             obj['sha256']=current
+    require(not obj.get('sha256') or obj.get('photo') or obj.get('path'),'Digest without an attachment')
+    if kind=='claims' and obj.get('family_relation'):
+        rel=j.one('relations',obj['family_relation'])
+        pair=[rel['a'],rel['b']]
+        require(rel['kind']=='partner' and obj['person'] in pair and obj.get('family_pair',pair)==pair,
+                'Wrong partner or family for this claim')
+        if insert and not obj.get('family_pair'):
+            obj['review_needed']=True
+        obj['family_pair']=pair
+    if kind=='relations' and old and any(old[k]!=obj[k] for k in ('a','b','kind')):
+        require(not any(c.get('family_relation')==obj['id'] for c in j.all('claims')),
+                'Partner claim attached. Create a separate relationship and review the original first.')
     for f in ('person','a','b'):
         if obj.get(f):
             j.one('people',obj[f])
@@ -106,6 +118,7 @@ def put(j,kind,obj,insert=False):
             required(obj,'reason')
         require(type(obj.get('priority',0)) is int, 'Use integer priority')
         obj['dry']=(old or {}).get('dry',0)
+        obj['review_through']=(old or {}).get('review_through')
         obj['worker']=''
     validate_sources(j,obj,kind in ('claims','relations') or (kind=='leads' and obj['state']=='resolved'))
     if old==obj:
@@ -114,9 +127,12 @@ def put(j,kind,obj,insert=False):
         required(obj,'change_reason')
         require(old.get('change_reason')!=obj['change_reason'],'Provide a fresh reason for this change')
     j.save(kind,obj)
-    if old or kind in ('claims','relations','people'):
-        people=[obj[k] for k in ('person','a','b') if obj.get(k)]
-        invalidate(j,kind,obj['id'],people+([obj['id']] if kind=='people' else []))
+    # A new assertion cannot change an existing record unless it was already
+    # referenced. Dangling links are rejected at the transaction boundary.
+    if old:
+        ignored={'_rev','public','change_reason'}
+        if any(old.get(f)!=obj.get(f) for f in (old.keys()|obj.keys())-ignored):
+            invalidate(j,kind,obj['id'])
 
 
 def merge(j,i,target=None):
@@ -130,10 +146,14 @@ def merge(j,i,target=None):
             require(rel['status']=='excluded' or not {rel['a'],rel['b']}<=group,'Merge would create self-relationship')
         person['merged_into']=target
     else:
-        require(person.pop('merged_into',None),'Identity is separate')
+        target=person.pop('merged_into',None)
+        require(target,'Identity is separate')
+        other=j.one('people',target)
     person['public']=False
     j.save('people',person)
-    invalidate(j,'people',i,[i,target] if target else [i])
+    other['public']=False
+    j.save('people',other)
+    invalidate(j,'people',i,[('people',target)])
 
 
 def projection(data):
@@ -142,9 +162,15 @@ def projection(data):
     if ids:
         people={p['id']:p for p in data['people']}
         for i,into in ids.items():
-            people[into].setdefault('aliases',[]).append(people[i]['name'])
+            target=people[into]
+            target.setdefault('aliases',[]).extend([people[i]['name'],*people[i].get('aliases',[])])
+            if people[i].get('living') is not False:
+                target['living']=True
         data['people']=[p for p in data['people'] if p['id'] not in ids]
+        data['relations']=[r for r in data['relations'] if ids.get(r['a'],r['a'])!=ids.get(r['b'],r['b'])]
         for o in data['claims']+data['relations']+data['leads']:
+            if o.get('family_pair'):
+                o['family_pair']=[ids.get(pid,pid) for pid in o['family_pair']]
             for f in ('person','a','b'):
                 if o.get(f) in ids:
                     o[f]=ids[o[f]]
@@ -171,6 +197,8 @@ def coverage(j,who):
 def reserve(j,lead,obj,worker):
     j.require_active()
     required(obj,'query')
+    if 'repeat' in obj:
+        required(obj,'repeat')
     require(lead['state']=='active' and lead.get('worker')==worker,'Claim lead with this worker first')
     require(lead.get('dry',0)<3,'Review after three inconclusive searches')
     t=dict(id=uid(),lead=lead['id'],query=obj['query'],worker=worker,state='open',started=stamp(),repeat=obj.get('repeat',''))
@@ -198,9 +226,13 @@ def observation(j,obj):
     return {k:obj[k] for k in ('outcome','result','sources') if k in obj}
 
 
-def settle(j,ticket,obj,final):
+def settle(j,ticket,obj,final,worker="main"):
     task=j.one('tasks',ticket)
+    require(worker==task['worker'],'Wrong worker for this task')
     require(task['state']=='open', 'Already closed')
+    supplied=obj.get('task_rev',obj.get('_rev'))
+    if supplied is not None or task.get('checkpoint') or any(e.get('ticket')==ticket for e in j.all('events')):
+        require(supplied==task['_rev'],'Stale task. Read the current task and supply task_rev.')
     lead=j.one('leads',task['lead'])
     e=dict(observation(j,obj),id=uid(),ticket=ticket,lead=lead['id'],stamp=stamp())
     if e['outcome']=='cancelled':
@@ -212,6 +244,10 @@ def settle(j,ticket,obj,final):
         task['cursor']=n+task['step'] if n<task['end'] else None
     else:
         require('through' not in obj, 'Unexpected position')
+    if 'start' not in e and e['outcome']!='cancelled':
+        require(not any(prior['ticket']==ticket and all(prior.get(f)==e.get(f) for f in ('result','sources','outcome'))
+                        for prior in j.all('events')), 'Duplicate checkpoint. Use a distinct result or cancel the remainder.')
+    task['checkpoint']=e['id']
     if final:
         task.update(state='closed',ended=stamp())
     if e['outcome']!='cancelled':
@@ -225,20 +261,34 @@ def settle(j,ticket,obj,final):
     j.save('events',e)
     j.save('tasks',task)
     j.save('leads',lead)
-    return dict(event=e['id'],state=task['state'],first_remaining=task.get('cursor'),review=lead.get('dry',0)>=3)
+    return dict(event=e['id'],_rev=e['_rev'],task_rev=task['_rev'],dependency='events:'+e['id'],state=task['state'],first_remaining=task.get('cursor'),review=lead.get('dry',0)>=3)
 
 
 def correct(j,i,obj):
     e=j.one('events',i)
     required(obj,'change_reason')
+    require(e['_rev']==obj.get('_rev'),'Stale correction. Reload the latest event and supply _rev.')
     require(obj['outcome']!='cancelled' and e['outcome']!='cancelled','Cannot replace observation with cancellation')
     e.pop('sources',None)
     e.update(observation(j,obj),change_reason=obj['change_reason'],corrected=stamp())
     j.save('events',e)
     invalidate(j,'events',i)
     lead=j.one('leads',e['lead'])
-    if lead['state']!='active':
+    # Recompute the effective streak in observation order, across corrections
+    # but never across a completed manual review.
+    dry=0
+    for event in reversed(j.all('events')):
+        if event['lead']!=e['lead']:
+            continue
+        if event['id']==lead.get('review_through') or event['outcome'] in ('candidate','evidence'):
+            break
+        if event['outcome']!='cancelled':
+            dry+=1
+    lead['dry']=dry
+    if lead['state'] in ('resolved','exhausted'):
         reopen(j,lead,'Recheck corrected observation '+i)
+    else:
+        j.save('leads',lead)
 
 
 def ranked(j):
@@ -284,7 +334,16 @@ def audit(data):
             issues.append(o['id']+' needs verification')
         if not o.get('sources') or any(s not in sources for s in o['sources']):
             issues.append(o['id']+' missing citation')
-        roots={sources.get(i,{}).get('origin',i) for i in o.get('sources',[])}
+        roots=set()
+        for sid in o.get('sources',[]):
+            chain=set()
+            while sources.get(sid,{}).get('origin'):
+                if sid in chain:
+                    issues.append(o['id']+' cyclic source origin')
+                    break
+                chain.add(sid)
+                sid=sources[sid]['origin']
+            roots.add(sid)
         if len(roots)<len(o.get('sources',[])):
             issues.append(o['id']+' shared source origin')
         if o['status']=='excluded':
@@ -331,3 +390,30 @@ def audit(data):
         if not a.get('years') or a.get('gaps'):
             issues.append(a['id']+' verify archive coverage')
     return issues
+
+
+def propagate_review(data):
+    """Close review flags transitively, including on older journals and partial imports."""
+    records={}
+    edges=defaultdict(set)
+    pending=deque()
+    changed=[]
+    for kind in ('sources','claims','relations','hypotheses','leads','notes','events','tasks'):
+        for row in data[kind]:
+            key=(kind,row['id'])
+            records[key]=row
+            if row.get('missing_dependencies') and not row.get('review_needed'):
+                row.update(review_needed=True,public=False)
+                changed.append((kind,row))
+            if row.get('review_needed'):
+                pending.append(key)
+            for ref in references(kind,row):
+                edges[ref].add(key)
+    while pending:
+        for key in edges[pending.popleft()]:
+            row=records[key]
+            if not row.get('review_needed'):
+                row.update(review_needed=True,public=False)
+                changed.append((key[0],row))
+                pending.append(key)
+    return changed

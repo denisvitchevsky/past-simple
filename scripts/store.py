@@ -71,12 +71,58 @@ def digest(path):
     return h.hexdigest()
 
 
-def validate_db(db, expected=VERSION):
+def references(kind, row):
+    """Typed links shared by validation, review propagation and redaction."""
+    refs = set()
+    for key, target in (('person','people'), ('a','people'), ('b','people'),
+                        ('merged_into','people'), ('family_relation','relations'),
+                        ('lead','leads'), ('ticket','tasks'), ('source','archives')):
+        if row.get(key):
+            refs.add((target,identifier(row[key])))
+    if kind=='sources' and row.get('origin'):
+        refs.add(('sources',identifier(row['origin'])))
+    for field, target in (('sources','sources'),('family_pair','people'),('conflicting_events','events')):
+        refs.update((target,identifier(i)) for i in row.get(field,[]))
+    for ref in row.get('depends',[]):
+        k,_,i=ref.partition(':')
+        require(k in KINDS,'Invalid dependency type')
+        refs.add((k,identifier(i)))
+    return refs
+
+
+def validate_links(db):
+    rows={(k,i):json.loads(b) for k,i,b in db.execute('SELECT kind,id,body FROM items')}
+    for (k,i),o in rows.items():
+        for key in references(k,o):
+            require(key in rows, f'Broken {k}:{i} link to {key[0]}:{key[1]}. Repair before transfer.')
+        if k in ('claims','relations'):
+            require(o.get('sources'),f'Missing citations for {k}:{i}')
+        if k=='people' and o.get('merged_into'):
+            require(not rows['people',o['merged_into']].get('merged_into'),'Invalid identity grouping')
+        if k=='relations':
+            a,b=(rows['people',o[f]] for f in ('a','b'))
+            require(o.get('status')=='excluded' or a.get('merged_into',a['id'])!=b.get('merged_into',b['id']),
+                    'Self-relationship after grouping')
+        if k=='claims' and o.get('family_relation'):
+            rel=rows['relations',o['family_relation']]
+            pair=[rel['a'],rel['b']]
+            require(rel['kind']=='partner' and o['person'] in pair and o.get('family_pair',pair)==pair,
+                    'Inconsistent partner link in claim '+i)
+
+
+def validate_db(db, expected=VERSION, *, links=True):
     require(db.execute("PRAGMA quick_check").fetchone()[0] == "ok", "Database integrity check failed")
     version = db.execute("PRAGMA user_version").fetchone()[0]
     require(version == expected, "Unsupported schema. Preserve this file and use the matching release.")
     definitions = {x[0] for x in db.execute("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL")}
     require(definitions == set(SCHEMA if expected==2 else SCHEMA[:-1]), "Unexpected database structure")
+    if links:
+        validate_links(db)
+        latest = {(k,i): b for k,i,b in db.execute(
+            'SELECT kind,id,body FROM versions WHERE seq IN (SELECT MAX(seq) FROM versions GROUP BY kind,id)')}
+        for k,i,b in db.execute('SELECT kind,id,body FROM items'):
+            require(latest.pop((k,i),None)==b, f'Invalid revision history for {k}:{i}')
+        require(not latest, 'History has no corresponding current record. Recover a consistent backup.')
     for k, i, body in db.execute("SELECT kind,id,body FROM items"):
         require(k in KINDS and json.loads(body)['id'] == identifier(i), "Invalid item in journal")
 
@@ -138,15 +184,18 @@ class Journal:
         require(self.path.is_file(), 'Journal unavailable. Run preflight or recover a verified snapshot.')
         for suffix in ('-wal', '-shm', '-journal'):
             safe(root, self.path.name + suffix)
+        self.identity=self.path.stat()
         self.db = connect(self.path)
-        validate_db(self.db)
+        validate_db(self.db,links=False)
         require(safe(root,'.project-id').read_text(encoding='utf8')==self.meta('project'), 'Wrong family project')
 
     @contextlib.contextmanager
     def transaction(self):
         self.db.execute("BEGIN IMMEDIATE")
         try:
+            require(os.path.samestat(self.identity,self.path.stat()),'Project was restored. Reopen the journal.')
             yield
+            require(os.path.samestat(self.identity,self.path.stat()),'Project changed during transaction. Retry.')
             self.db.commit()
         except BaseException:
             self.db.rollback()
@@ -212,18 +261,45 @@ def recover(root, src):
     for suffix in ('-wal','-shm','-journal'):
         require(not safe(root, dst.name+suffix).exists(), "Database has pending files. Close all sessions and restore to a fresh project.")
     tmp = safe(root, uid()+'.tmp')
+    try:
+        _recover_file(root,src,dst,tmp)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _recover_file(root,src,dst,tmp):
     with contextlib.closing(sqlite3.connect(src.resolve().as_uri()+'?mode=ro',uri=True)) as db:
         db.execute("PRAGMA trusted_schema=OFF")
         validate_db(db)
+        require(safe(root,'.project-id').is_file(),'Missing project identity. Use restore with a verified full ZIP in a fresh directory.')
         marker=safe(root,'.project-id').read_text(encoding='utf8')
         require(marker and db.execute("SELECT value FROM meta WHERE key='project'").fetchone()[0]==marker,
                 'Snapshot belongs to a different family')
         with contextlib.closing(connect(tmp)) as out:
             db.backup(out)
             validate_db(out)
-    if dst.exists():
-        os.replace(dst, safe(root, 'before-recovery-'+uid()+'.sqlite3'))
-    os.replace(tmp,dst)
+    if not dst.exists():
+        os.replace(tmp,dst)
+        return
+    # Keep a rollback copy and exclude active writers during replacement.
+    # On Windows a held database handle prevents replacement, so close it
+    # after the exclusive check. All platforms still require quiescent workers.
+    import shutil
+    lock=sqlite3.connect(dst,timeout=0,isolation_level=None)
+    try:
+        try:
+            lock.execute("BEGIN EXCLUSIVE")
+        except sqlite3.DatabaseError as exc:
+            # A destroyed header cannot acquire a SQLite transaction. Never
+            # interpret a lock error or other I/O failure as a bad header.
+            if str(exc)!='file is not a database':
+                raise
+        shutil.copyfile(dst,safe(root,'before-recovery-'+uid()+'.sqlite3'))
+        if os.name=='nt':
+            lock.close()
+        os.replace(tmp,dst)
+    finally:
+        lock.close()
 
 
 def migrate(root):
