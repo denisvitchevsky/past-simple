@@ -117,7 +117,7 @@ class Workflow(unittest.TestCase):
         self.call('draft','-',obj=dict(people=dict(id='P',name='First'),
             leads=dict(id='A',title='Identity',next='Index')))
         page=self.root/'reference.html'
-        self.assertIn('Start research',page.read_text())
+        self.assertIn('Start research',page.read_text(encoding='utf-8'))
         self.call('claim','A',ok=False)
         self.call('confirm')
         self.assertEqual(self.answer('resume')['phase'],'awaiting_launch')
@@ -125,7 +125,7 @@ class Workflow(unittest.TestCase):
         self.call('begin','A','-',obj=dict(request_id='t',query='x'),ok=False)
         row=self.answer('get','people','P')
         self.call('draft','-','--lang','he',obj=dict(people=dict(row,name='Second',change_reason='witness correction')))
-        self.assertIn('להתחיל במחקר',page.read_text())
+        self.assertIn('להתחיל במחקר',page.read_text(encoding='utf-8'))
         self.call('start','--user-ready',ok=False)
         self.start()
         self.assertEqual(self.answer('resume')['phase'],'research')
@@ -133,7 +133,7 @@ class Workflow(unittest.TestCase):
         self.call('put','notes','-',obj=dict(id='q',kind='question',title='Later',text='Private follow-up'))
         self.assertEqual(self.answer('resume')['question_count'],1)
         self.call('html')
-        self.assertNotIn('Private follow-up',page.read_text())
-        self.assertNotIn('Start research',page.read_text())
+        self.assertNotIn('Private follow-up',page.read_text(encoding='utf-8'))
+        self.assertNotIn('Start research',page.read_text(encoding='utf-8'))
         self.call('finish')
         self.assertEqual(self.answer('resume')['phase'],'closed')
