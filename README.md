@@ -1,39 +1,67 @@
-# Past Simple
+<h1 align="center">Past Simple</h1>
 
-**Genealogy research for AI agents**
+<p align="center">
+  <strong>A genealogy skill for AI agents</strong><br>
+  Build a private family tree, follow the evidence behind each connection,<br>
+  and pick up the search where you left off.
+</p>
 
-Trace relatives with your AI agent. Begin with a family recollection or a record you already have. Build a private, sourced family tree and pick up the search where you left off.
+<p align="center">
+  <a href="#get-started">Get started</a> ·
+  <a href="docs/USAGE.md">User guide</a> ·
+  <a href="docs/PRIVACY.md">Privacy</a> ·
+  <a href="CHANGELOG.md">What’s new</a>
+</p>
 
-> Start a genealogy project in a new private folder. I want to find my grandmother’s parents. I have a wedding photograph and two possible spellings of her surname. Ask me what you need before searching.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/preview/viewer-dark.jpg">
+  <img width="100%" src=".github/preview/viewer-light.jpg" alt="Lena Bell’s family tree and timeline. Solid lines connect her to her documented parents. A dashed line marks May as a possible sister based on family testimony.">
+</picture>
 
-The agent interviews you, reads available sources and explains the evidence. Python and SQLite keep the journal, record which pages were examined for each question and generate local files. The core needs Python 3.9 or later with SQLite. You can browse the generated HTML offline.
+**Was Aunt May really Lena’s sister?** In this fictional example, Lena’s birth register names both parents. Her daughter remembered an “Aunt May.” The dashed line keeps that possibility visible while you look for a record naming May’s parents.
 
 ## Get started
 
-1. Give a trusted agent this skill folder or its reviewed archive. Keep the entire directory together. Ask it to read [SKILL.md](SKILL.md) and install the skill using its normal local workflow.
-2. Open a new private folder for the family, outside the skill and any shared repository. Tell the agent whom to start with. No terminal knowledge is required.
-3. Review the draft tree as it grows. The agent will recommend when to begin. Choose **Start research**, **Keep adding details** or **Save for later**. Expect up to three short rounds, or one with quick start. Extra questions are opt-in.
+You need an AI agent that can read local files and run Python 3.9+ with SQLite. The interview is included. You can answer in any language and keep names in their original spelling.
 
-**Privacy first.** The local journal contains personal information. Your AI provider may receive prompts and files. Keep original documents and backups private. Review [privacy and sharing](docs/PRIVACY.md) before providing records.
+1. **Install the skill.** Download the repository ZIP from **Code → Download ZIP**, extract it, and name the folder `past-simple`. Ask your agent to review and install the whole folder. For Codex, place it at `~/.agents/skills/past-simple/` and start a new session. [Other hosts](references/hosts.md)
+2. **Open a private folder** for your family, outside the skill, Git repositories and synced drives. Review [privacy settings](docs/PRIVACY.md) and your AI provider’s file handling before adding personal records.
+3. **Ask one question.** You can start with a name, a place or a family memory. Try this prompt with your own details.
 
-## What to expect
+```text
+Use past-simple to find out who my grandmother’s parents were.
+She went by Lena, possibly Helena, and lived near Bristol around 1910.
+Ask me what I remember and show me a draft tree before searching.
+```
 
-- Search stored records first and use targeted archive queries before interactive browsing.
-- Compare candidate relatives, distinguish testimony from archival evidence, and keep uncertain links visible.
-- Resume a search, revisit a damaged page, explain a conclusion or audit the tree.
-- Explore a local reference, track open questions and export your work.
+The agent asks up to three short rounds of questions by default. Review the draft, correct anything it misunderstood, then say **Start research** when you’re ready. You can also **Keep adding details** or **Save for later**.
 
-Research quality depends on the sources and tools available. An AI reading can be wrong. Verify significant conclusions against the underlying records. A saved project does not schedule work. Use free sources and permitted subscriptions only. Provider usage controls remain external.
+## Explore the family archive
+
+Open `genealogy-journal/reference.html` in your browser. The viewer works offline. Keep the adjacent `Research` folder with it so scans and documents stay linked.
+
+| When you want to… | Open… |
+| --- | --- |
+| See how two people are connected | **Family tree** · Select a person and expand a relationship to inspect the evidence. |
+| Read a record yourself | **Documents & photos** · Zoom into a scan and compare it with the transcription or translation, when available. |
+| Find the next place to look | **Research** · Review conflicting readings, unanswered questions and archive pages already checked. |
+| Catch up after a break | **What’s new** · Browse new people, documents and revised conclusions by session. |
+
+The journal keeps the work between conversations. Open the same folder in a new session and try a follow-up like this.
+
+> Resume the search for May. Which registers did we already check? What evidence would rule her out as Lena’s sister?
+
+## Privacy and limits
+
+- **You decide when to search.** The skill uses free sources and access you’ve authorized. It defaults to researching deceased people externally. It can draft an archive inquiry for you. It never contacts anyone, submits a request or makes a purchase. Provider usage limits and charges still apply.
+- **Check important conclusions.** An agent can misread handwriting or confuse people with similar names. Open the cited record and compare dates, relatives and places.
+- **Keep the working copy private.** Your AI provider may process files remotely. The private HTML can include living people, notes and research history. Generate and review a [separate sharing copy](docs/PRIVACY.md#before-handing-over-a-copy) before distributing anything.
 
 ## Guides
 
-- [Five-minute start, installation and recovery](docs/USAGE.md)
-- [Resume a search](references/resume.md) and [reuse local evidence](references/retrieval.md)
-- [Research methods](references/research.md) and [host options](references/hosts.md)
-- [Responsible archive requests](references/archive-requests.md)
-- [Journal reference](references/journal.md) and [exchange guide](docs/EXCHANGE.md)
-- [Design decisions](docs/SPECIFICATION.md) and [contributing](CONTRIBUTING.md)
+- [Installation and recovery](docs/USAGE.md) · [Backups, GEDCOM, CSV, JSON and PDF](docs/EXCHANGE.md)
+- [Research methods](references/research.md) · [Reusing evidence](references/retrieval.md) · [Responsible archive requests](references/archive-requests.md)
+- [Skill instructions](SKILL.md) · [Journal commands](references/journal.md) · [Reproducible builds](docs/USAGE.md#repeatable-html-builds) · [Contributing](CONTRIBUTING.md)
 
-The specification includes planned features. Check the installed commands and [release notes](CHANGELOG.md) before relying on a particular integration.
-
-Created and maintained by Denis Vitchevsky. [MIT license](LICENSE). The genealogy interview adapts [Matt Pocock’s grill-me](https://github.com/mattpocock/skills) under its [original MIT license](assets/grill-me/LICENSE).
+Created by Denis Vitchevsky · [MIT license](LICENSE)<br>
+The interview adapts [Matt Pocock’s grill-me](https://github.com/mattpocock/skills) under its [original MIT license](assets/grill-me/LICENSE).
