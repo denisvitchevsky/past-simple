@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.5 · 27 December 2026
+
+The interview follows the user’s language and welcomes mixed scripts. Viewer localization is a separate choice.
+
 ## 0.1.0-rc.4 · 27 December 2026
 
 Up to three interview rounds per project, optional one-round quick start, private draft tree and agent-led readiness review. New sessions require explicit launch via `start --user-ready`. Already active sessions retain their existing scope. Optional questions are saved for a checkpoint. Schema 2 is unchanged.

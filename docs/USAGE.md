@@ -50,7 +50,7 @@ The preflight creates `genealogy-journal/` in the current directory. It reports 
 
 Ask the agent to regenerate the HTML after updating the project. Open `genealogy-journal/reference.html` locally in a modern browser. Keep the private file with its Research folder for linked documents. Use the family view for relatives and evidence, and the research dashboard for unfinished work. Ask for a separate sanitized sharing candidate before distributing any result.
 
-The viewer offers English, Russian and Hebrew interfaces. Record translations must be supplied separately. Preserve original spellings and reading uncertainty. Maps and historical context are opt-in and require relevant data. For a person or a branch, see [print options](EXCHANGE.md#print-options). A location in an old record may have a different modern name. Ask which date and place the agent used. A link in a source can require online access.
+You can use any language, script or mixture in the interview and family records. The viewer currently offers English, Russian and Hebrew for interface controls. Record translations must be supplied separately. Preserve original spellings and reading uncertainty. Maps and historical context are opt-in and require relevant data. For a person or a branch, see [print options](EXCHANGE.md#print-options). A location in an old record may have a different modern name. Ask which date and place the agent used. A link in a source can require online access.
 
 ## Backup and recovery
 

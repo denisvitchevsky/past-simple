@@ -5,6 +5,8 @@ description: Start or resume genealogy and family history projects. Interview a 
 
 # Past Simple
 
+Follow the user’s language. Welcome any language, script or mixture without listing examples. Viewer menu translations never restrict the interview, family names or research. Preserve original spellings.
+
 Answer standalone questions without setup. During family intake keep every project question in the interview until launch. Work from the intended private family folder outside Git, sync and the skill. Use Python 3.9+ with absolute script paths. Read only the section needed for the current operation.
 
 - **New project.** Explain that the AI host may process files remotely. Offer redaction. Run scripts/preflight.py --install, then follow [intake](references/intake.md) in rounds. Default to at most three short rounds across the whole project, one for quick start. Wrap up sooner when ready. Only the user can opt into extra rounds. Explain up front that you will recommend when to start. Build a private draft tree as answers arrive. No external research, even exploratory searches or delegated lookups, before the user explicitly starts research after review. Quick start shortens the interview only. Preserve existing projects. For setup or damage see [recovery](docs/USAGE.md).

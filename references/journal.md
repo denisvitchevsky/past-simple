@@ -107,7 +107,7 @@ html --lang en
 finish
 ```
 
-Choose en, ru or he for the viewer. Add --maps and --context only for selected features. A sharing candidate requires explicit public flags on approved records and living=false for people. Approve fields via put after inspection. Imported public flags are discarded. Generate with `html --public`, run `share-check genealogy-journal/sharing-candidate.html`, then inspect offline. Never send. For backups, imports or exchange losses see [exchange](../docs/EXCHANGE.md). For corruption or interrupted setup see [recovery](../docs/USAGE.md#backup-and-recovery). End with a concise update and the first useful unresolved check.
+The viewer controls support en, ru or he. Keep interview and record languages independent of this setting. If the preferred interface is unavailable, explain that limitation at export and agree on a fallback. Add --maps and --context only for selected features. A sharing candidate requires explicit public flags on approved records and living=false for people. Approve fields via put after inspection. Imported public flags are discarded. Generate with `html --public`, run `share-check genealogy-journal/sharing-candidate.html`, then inspect offline. Never send. For backups, imports or exchange losses see [exchange](../docs/EXCHANGE.md). For corruption or interrupted setup see [recovery](../docs/USAGE.md#backup-and-recovery). End with a concise update and the first useful unresolved check.
 
 A limited audit is a triage view. Run the full audit before reporting complete coverage. See [print options](../docs/EXCHANGE.md#print-options).
 

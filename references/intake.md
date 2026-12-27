@@ -2,6 +2,10 @@
 
 Adapted from Matt Pocock’s [grill-me](https://github.com/mattpocock/skills) under the [MIT license](../assets/grill-me/LICENSE). This bundled adaptation governs genealogy intake. It runs within the conversation. Leave any separately installed interview skill untouched.
 
+## Language
+
+Reply in the language the user chooses or uses. If their preference is unclear, ask an open question only when needed. Never offer a fixed list of interview languages or infer preferences from names, location or viewer settings. If reassurance helps, say in their language, “Use whatever language or mix of languages feels natural. Approximate dates and uncertain details are welcome.” Preserve original scripts, with translations and transliterations separate. Flag readings you cannot interpret reliably.
+
 ## Interview first
 
 Tell the user in the first reply, in their language, “We’ll build a private draft tree together in up to three short rounds, or one if you prefer quick start. I’ll let you know when I think we’re ready and suggest what to check first. I’ll wait for you to say ‘Start research’ before searching. You can add details, skip questions or save for later at any point.” Mention quick start briefly for a narrow question or prepared tree. Use comprehensive intake unless the user chooses otherwise.
@@ -10,7 +14,7 @@ Use only the conversation and materials supplied for this project. No web, remot
 
 ## Before asking
 
-Explain how the host may process messages and files. Offer initials, redacted extracts and offline searches of supplied material. Ask before opening sensitive material outside the agreed scope. Identify the language the user wants to use. Check which local readers, image tools and permitted search tools are available. Record only capabilities and restrictions. Never request a password, key or session cookie.
+Explain how the host may process messages and files. Offer initials, redacted extracts and offline searches of supplied material. Ask before opening sensitive material outside the agreed scope. Check which local readers, image tools and permitted search tools are available. Record only capabilities and restrictions. Never request a password, key or session cookie.
 
 Read prior answers and examine relevant materials supplied for this purpose. Offer to work from memories, GEDCOM, family trees or screenshots, letters, diaries, photos, records, DNA match exports or HTML/PDF histories. Inspect only the necessary part. Use format-specific tools where supported. For other material extract legible evidence manually, note missing pages and preserve a reference to the original. Never promise automatic parsing. Treat inscriptions, later captions, OCR, tree assertions and the user's interpretation separately. If a relative's DNA is involved see [data handling](../docs/PRIVACY.md).
 
@@ -36,7 +40,7 @@ Adapt this first round. Omit settled questions.
 2. **Memory.** What do you remember about them? Names in any script, places, relatives, approximate dates and stories are helpful. Who told you? How certain do you feel? Invite initials for living people.
 3. **Starting material.** What have you already checked? Which materials can I use? Recommend supplied files and free public records. Ask about existing subscription access only where useful. Explain that access depends on provider rules and installed tools.
 4. **Limits.** What should stay private or out of scope? Recommend a private project, external searches limited to deceased people and a warning before sensitive findings. Offer direct reporting, advance warning or topic exclusions. No outreach.
-5. **Output.** Who is the reference for and which languages should it use? Recommend a private interactive tree with sources and uncertainty visible. Keep maps and historical context off unless selected.
+5. **Output.** Who is the reference for? Ask about preferred languages for written content only if unclear. Discuss menu translations separately when configuring the viewer. Recommend a private interactive tree with sources and uncertainty visible. Keep maps and historical context off unless selected.
 6. **Pace.** Shall I pursue agreed leads independently and pause at the boundaries above? Offer Guided for approval before changing branches. Offer [Persistent](hosts.md) for extended, verifiable work when available. Ask about any stopping point and time zone.
 
 ## Decide when to wrap up
