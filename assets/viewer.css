@@ -372,3 +372,23 @@ body:has(.reader[open]) {overflow:hidden}
  .scanCaption {padding:.25rem;font-size:.8rem}
  .filters select {max-width:calc(50% - .3rem)}
 }
+
+.newsFeed {max-width:880px;margin:1.2rem auto 4rem}
+.newsFeed>.muted {margin:.6rem 0}
+.newsFilters {display:flex;flex-wrap:wrap;gap:.45rem;margin:1.3rem 0}
+.newsFilters button,.unreadPill {border-radius:99px;font-size:.84rem;min-height:2rem}
+.newsFilters button[aria-pressed=true],.markRead {background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.unreadPill {display:inline-block;padding:.1rem .56rem;min-height:0;background:var(--mast);color:var(--mast-ink);font-weight:700;border:0}
+.newsDay {margin:1.7rem 0 .7rem;font-size:1.2rem}
+.newsItem {--tone:var(--accent);background:var(--card);border:1px solid var(--edge);border-inline-start:4px solid var(--tone);border-radius:16px;padding:1rem 1.25rem;margin-bottom:.65rem;display:grid;gap:.4rem;box-shadow:var(--shadow);grid-template-columns:minmax(0,1fr)}
+.newsKind {font-weight:700;font-size:.8rem;letter-spacing:.03em;color:var(--tone)}
+.newsItem.discoveries {--tone:var(--green)}
+.newsItem.newDocs {--tone:var(--blue)}
+.newsItem.newLinks {--tone:var(--violet)}
+.newsItem.revised {--tone:var(--amber)}
+.newsItem .mediaCard {display:grid;grid-template-columns:min(32%,165px) minmax(0,1fr);align-items:center}
+.newsItem .record {margin:0}
+.newsItem .row .text {font-size:1.04rem}
+.newsReason {padding:.65rem .85rem;background:var(--wash);border-radius:10px}
+
+@media(max-width:850px){nav button:first-child {order:-2}nav .newsNav {order:-1}}

@@ -147,7 +147,16 @@ class ViewerTest(unittest.TestCase):
     def test_script_offline(self):
         # Execute the real viewer with inert, in-memory elements. No browser,
         # file access, external URLs, print process or PDF renderer is involved.
-        html = render.build(fixture(), focus="P2", scope="branch")
+        data = fixture()
+        data["historyKey"] = "demo"
+        for seq, r in enumerate([data["people"][0], data["sources"][0], data["claims"][0]], 1):
+            r["history"] = {"added": dict(seq=seq, when="2026-01-23T11:00:00Z", session=2)}
+        data["claims"][0]["history"]["updated"] = dict(seq=4, when="2026-01-24T12:00:00Z",
+            fields=["status"], before="probable", why="Second witness")
+        html = render.build(data, focus="P2", scope="branch")
+        shared = payload(render.build(data, public=True))
+        self.assertNotIn("historyKey", shared)
+        self.assertNotIn("Second witness", json.dumps(shared))
         script = html.split("<script>")[1].split("</script>")[0]
         stub = r"""
 const assert=require("node:assert/strict");
@@ -173,6 +182,7 @@ class Element {
   count(tag){return [...this.walk()].filter(n=>n.tag===tag).length}
   has(text){return [...this.walk()].some(n=>n.textContent===text)}
 }
+const localStorage={value:'{"visit":2,"read":1}',getItem(){return this.value},setItem(k,v){this.value=v}};
 const window=new Element(),paper=new Element(),matchMedia=()=>({matches:false});
 const Option=function(){};window.scrollTo=()=>{};
 const document={documentElement:{lang:"en",dataset:{}},body:new Element(),querySelector:()=>new Element(),
@@ -264,6 +274,20 @@ for(const [scope,count] of [["branch",2],["person",1],["full",4]]){
 options.compact=true;lang="he";window.events.beforeprint();
 assert(!paper.has("PrivateTranscription"));assert(paper.has("נספח מקורות"));
 assert(paper.has("נדרשת בדיקה"));assert.equal(paper.count("img"),0);
+lang="en";
+assert.equal(lastVisit,2);
+assert.equal(unseen,3);
+assert.equal(unreadByPerson.get("P1"),3);
+showNews();
+assert(main.has("Since your last visit · 2"));
+assert(main.has("Second witness"));
+assert(main.has("New documents · 2"));
+assert.equal(news[0].tick.seq,4);
+findClass("markRead").onclick();
+assert.equal(JSON.parse(localStorage.value).read,4);
+assert.equal(unseen,0);
+assert.equal(unreadByPerson.size,0);
+assert(!main.has("Unread · 3"));
 """
         inputs = {"family-data": payload(html), "view-settings": {"focus": "P2", "scope": "branch"}}
         code = "const inputs=" + json.dumps(inputs) + ";\n" + stub + script.replace('\ngo("tree");\n})();', checks+'\n})();')

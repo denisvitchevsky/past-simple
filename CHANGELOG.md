@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.12 · 27 December 2026
+
+Add What’s new to private family references, with session groups, local reading progress, profile indicators and recently added document sorting. Fix Windows UTF-8 testing and Python 3.9 CI setup.
+
 ## 0.1.0-rc.11 · 27 December 2026
 
 Add private document galleries, multi-page scan reader, research-only files, optional PDF previews and digest-based preservation. Schema 2 is unchanged. Back up before adding secondary attachments and use this version for integrity checks.

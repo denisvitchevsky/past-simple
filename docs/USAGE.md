@@ -83,3 +83,11 @@ Use [exchange procedures](EXCHANGE.md) for portable backups, restore and format 
 In your private tree, open a thumbnail or choose **View all** on a profile. The collection also has a **Documents & photos** tab. Filter by person, year, place, archive, type or review status. Search captions, titles, locators and readings. A related record may concern a relative or a tentative link. Check the cited claims in the reader.
 
 Use the arrows to change pages, pinch or use + and − to zoom, drag to pan, rotate a scan, or choose Fit to reset. Escape closes the reader. The original PDF opens separately in the same tab using your browser’s PDF support. Keep Research/ beside the HTML. A large book may have only selected page previews. Under Research, open **Research files** for supporting material kept out of family galleries. The separate sharing candidate excludes the private document collection.
+
+## What’s new
+
+Open **What’s new** in the private reference after rebuilding. Choose a category or **Since your last visit**. Select a name for its profile, expand a finding for its evidence, or open a scan. In **Documents & photos**, change **Default order** to **Recently added**.
+
+The first visit sets a baseline. Later openings compare against the last load. **Unread** keeps accumulating until **Mark all as read**, including when you view one person. Browser storage is local to the browser profile and can depend on the file location. When unavailable, use the dated list instead.
+
+The feed groups records by UTC date and session when available. It shows each addition with current evidence and the latest substantive revision per record, including its recorded reason when available. Review flags alone stay out of the feed. Document dates use first journal attachment, falling back to source creation for older records. Changes made only to the optional gallery catalog have no journal timestamp.

@@ -1,6 +1,17 @@
 "use strict";
 (() => {
 const dict = {
+  news:["What’s new","Что нового","מה חדש"],allNews:["All updates","Все обновления","כל העדכונים"],
+  newPeople:["New relatives","Новые родственники","קרובים חדשים"],discoveries:["Discoveries","Находки","תגליות"],
+  newLinks:["New relationships","Новые связи","קשרים חדשים"],newDocs:["New documents","Новые документы","מסמכים חדשים"],
+  revised:["Revisions","Изменения","שינויים"],changedFields:["Changed","Изменено","שינוי"],
+  sinceVisit:["Since your last visit","С прошлого визита","מאז הביקור האחרון"],
+  unreadNews:["Unread","Не прочитано","לא נקראו"],markRead:["Mark all as read","Отметить всё как прочитанное","סימון הכול כנקרא"],
+  runLabel:["Session","Сеанс","מפגש"],recentSort:["Recently added","Сначала новые","נוספו לאחרונה"],
+  docSort:["Default order","Обычный порядок","סדר רגיל"],
+  firstVisit:["This first visit sets your starting point. New additions will be marked here.","Первое посещение станет точкой отсчёта для новых записей.","הביקור הראשון הוא נקודת ההתחלה לעדכונים חדשים."],
+  sessionOnly:["This browser can’t save your reading progress.","Браузер не сохраняет историю просмотра.","הדפדפן אינו שומר את מצב הקריאה."],
+  eventDate:["Date","Дата","תאריך"],locator:["Source reference","Ссылка на источник","הפניה למקור"],
   pdfPage:["PDF page","Страница PDF","עמוד PDF"],
   documents:["Documents & photos","Документы и фото","מסמכים ותמונות"],photo:["Photo","Фото","תמונה"],
   researchFiles:["Research files","Материалы поиска","קובצי מחקר"],viewAll:["View all","Все","הצגת הכול"],
@@ -307,6 +318,113 @@ function gallery(a,id){
   for(const item of items.slice(0,3))grid.append(mediaCard(item,id));
   a.append(box);
 }
+// Keep one addition and the latest substantive edit, always showing current evidence.
+const news=[],unreadByPerson=new Map();
+const mediaHistory=m=>m.portrait?people.get(m.portrait).history:m.s.history;
+const mediaAdded=m=>mediaHistory(m)?.media||mediaHistory(m)?.added;
+function collect(r,kind,ids,h=r.history,m=null){
+  if(!h)return;
+  const added=m?mediaAdded(m):h.added;
+  news.push({r,kind,ids,m,tick:added});
+  if(!m?.portrait&&h.updated?.seq>added.seq)news.push({r,kind:"revised",ids,m,tick:h.updated});
+}
+if(!publicView&&data.historyKey){
+  for(const p of people.values())collect(p,"newPeople",[p.id]);
+  for(const r of data.claims)collect(r,"discoveries",[r.person]);
+  for(const r of data.relations)collect(r,"newLinks",[r.a,r.b]);
+  for(const m of media.values())if(m.family)collect(m.s,"newDocs",[...m.peopleIds],mediaHistory(m),m);
+  news.sort((a,b)=>b.tick.seq-a.tick.seq);
+}
+const newest=news[0]?.tick.seq||0,visitKey="past-simple.visit."+data.historyKey;
+let lastVisit=null,readThrough=newest,canSave=true,newsPerson="",newsFilter="allNews";
+function saveVisit(){
+  try{
+    const prior=JSON.parse(localStorage.getItem(visitKey)||"{}");
+    if(lastVisit===null&&Number.isSafeInteger(prior.visit)){
+      lastVisit=prior.visit;readThrough=prior.read??lastVisit;
+    }
+    localStorage.setItem(visitKey,JSON.stringify({visit:Math.max(newest,prior.visit||0),read:Math.max(readThrough,prior.read||0)}));
+  }catch{canSave=false}
+}
+if(newest)saveVisit();
+function unread(){
+  unreadByPerson.clear();
+  let count=0;
+  for(const e of news)if(e.tick.seq>readThrough){
+    count++;
+    for(const id of e.ids)unreadByPerson.set(id,(unreadByPerson.get(id)||0)+1);
+  }
+  return count;
+}
+let unseen=unread();
+function showNews(id=""){
+  newsPerson=id;newsFilter=id?"unreadNews":"allNews";go("news");
+}
+function newsEntry(e){
+  const {r,m,tick,kind,ids}=e,box=el("article","newsItem "+kind);
+  const top=row(el("span","newsKind",t(kind)));
+  if(tick.seq>readThrough)top.append(el("span","unreadPill",t("unreadNews")));
+  box.append(top);
+  const names=row();
+  for(const id of ids)names.append(personLink(id));
+  if(ids.length)box.append(names);
+  if(m)box.append(mediaCard(m,""));
+  else if(r.status){
+    const label=r.person?get(r,"text"):join(name(r.a),t(r.kind),name(r.b));
+    const state=row();
+    if(tick.before)state.append(field(t(tick.before),"muted","span"),root.dir==="rtl"?"←":"→");
+    state.append(badge(r));
+    box.append(state,detail(r,label,false));
+  }else{
+    if(lifespan(r))box.append(field(lifespan(r)));
+    for(const edge of relatives.get(r.id).filter(l=>l.r.status!=="excluded").slice(0,3))
+      box.append(detail(edge.r,name(edge.id),false,t(edge.label)));
+  }
+  if(tick.fields){
+    const groups=new Set(tick.fields.map(k=>({
+      status:"state",review_needed:"needsReview",a:"relationships",b:"relationships",person:"people",
+      text:"text",name:"people",kind:"docType",date:"eventDate",place:"placesFilter",title:"documents",
+      attachments:"documents",sha256:"documents",path:"documents",subjects:"people"
+    })[k]||k));
+    box.append(field(join(t("changedFields"),...[...groups].map(t)),"muted","small"));
+    const reason=tick.why||get(r,"reasoning");
+    if(reason)box.append(field(reason,"newsReason"));
+  }
+  return box;
+}
+function drawNews(){
+  const area=el("section","newsFeed"),title=el("h2","grow",t("news"));
+  const markAll=button(t("markRead"),()=>{
+    readThrough=newest;saveVisit();unseen=unread();newsFilter="allNews";newsPerson="";go("news");
+  },"markRead");
+  markAll.disabled=!unseen;
+  area.append(row(title,markAll));
+  if(!canSave)area.append(field(t("sessionOnly")));
+  else if(lastVisit===null)area.append(field(t("firstVisit")));
+  const filters=el("div","newsFilters"),list=el("div","newsList");
+  if(newsPerson)filters.append(button(name(newsPerson)+" ×",()=>{newsPerson="";go("news")}));
+  const entries=newsPerson?news.filter(e=>e.ids.includes(newsPerson)):news;
+  const tests={allNews:()=>true,sinceVisit:e=>lastVisit!==null&&e.tick.seq>lastVisit,
+    unreadNews:e=>e.tick.seq>readThrough};
+  for(const key of ["newPeople","discoveries","newLinks","newDocs","revised"])tests[key]=e=>e.kind===key;
+  for(const [key,test] of Object.entries(tests)){
+    const count=entries.filter(test).length;
+    const b=button(join(t(key),count),()=>{newsFilter=key;go("news")});
+    b.setAttribute("aria-pressed",String(newsFilter===key));b.disabled=!count&&key!==newsFilter;filters.append(b);
+  }
+  area.append(filters,list);main.append(area);
+  const shown=entries.filter(tests[newsFilter]);
+  if(!shown.length)list.append(field(t("no")));
+  let previous="";
+  batches(list,shown,e=>{
+    const wrap=el("div"),day=e.tick.when.slice(0,10);
+    const group=join(shortDate(day)+" UTC",e.tick.session?t("runLabel")+" "+e.tick.session:"");
+    if(group!==previous)wrap.append(el("h3","newsDay",group));
+    previous=group;
+    wrap.append(newsEntry(e));return wrap;
+  },20);
+}
+
 let galleryPerson="",researchFiles=false;
 function drawDocuments(){
   if(publicView)return;
@@ -327,7 +445,8 @@ function drawDocuments(){
   const place=input("placesFilter",all.flatMap(m=>[...m.places]));
   const archive=input("repository",all.map(m=>m.archive)),type=input("docType",all.map(typeName));
   const state=input("docState",["noTranslation","noReading","unchecked","needsReview"],t);
-  filters.append(button(t("resetFilters"),()=>{for(const e of [person,year,place,archive,type,state,search])e.value="";draw()},"text"));
+  const order=input("docSort",["recentSort"],t);
+  filters.append(button(t("resetFilters"),()=>{for(const e of [person,year,place,archive,type,state,search,order])e.value="";draw()},"text"));
   main.append(filters,grid);
   function draw(){
     galleryPerson=person.value;
@@ -343,6 +462,7 @@ function drawDocuments(){
       return !q||[s.id,s.title,mediaTitle(m),s.transcription,s.translation,s.locator,s.place,m.archive,typeName(m),
         ...m.pages.flatMap(p=>p.captions),...[...m.peopleIds].map(name)].join(" ").normalize().toLowerCase().includes(q);
     });
+    if(order.value==="recentSort")results.sort((a,b)=>(mediaAdded(b)?.seq||0)-(mediaAdded(a)?.seq||0));
     count.textContent=results.length+" / "+all.length;grid.replaceChildren();
     if(!results.length)grid.append(field(t("no")));
     else batches(grid,results,m=>mediaCard(m,person.value),24);
@@ -537,6 +657,7 @@ function profile(p,print=false){
   const a=el("article","profile panel"),title=el("div","grow");
   const personName=name(p.id),d=dates(p);
   title.append(field(personName,"","h2"));
+  if(!print&&unreadByPerson.has(p.id))title.append(button(join(t("unreadNews"),unreadByPerson.get(p.id)),()=>showNews(p.id),"unreadPill"));
   if(get(p,"name")!==p.name)title.append(field(p.name));
   const photo=print&&options.compact?"":safeLink(p.photo,true),initials=monogram(p.id);
   const face=photo&&/\.(jpg|jpeg|png|gif|webp|avif)$/i.test(photo)?image(photo,personName,"avatar"):el("span","avatar",initials);
@@ -888,6 +1009,7 @@ function drawPeople(){
     const found=ordered.filter(p=>[name(p.id),p.name,fmt(get(p,"aliases")),fmt(p.aliases)].join(" ").normalize().toLowerCase().includes(term));
     batches(results,found,p=>{
       const b=button("",()=>jump(p.id),"tile");b.append(field(name(p.id),"","strong"));
+      if(unreadByPerson.has(p.id))b.append(el("span","unreadPill",join(t("unreadNews"),unreadByPerson.get(p.id))));
       const subtitle=join(lifespan(p),fmt(get(p,"aliases")));if(subtitle)b.append(field(subtitle,"","small"));
       if(claims.get(p.id).some(c=>c.review_needed)||relatives.get(p.id).some(x=>x.r.review_needed))b.append(badge({review_needed:true}));
       return b;
@@ -1003,6 +1125,7 @@ function emblem(){
   return mark;
 }
 const symbols={
+ news:"M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18 M12 7v5l4 2",
  documents:"M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M17 8a1.4 1.4 0 11-2.8 0 1.4 1.4 0 012.8 0",
  tree:"M9 3h6v5H9z M12 8v5 M5 17v-4h14v4 M2 17h6v5H2z M16 17h6v5h-6z",
  people:"M15 21v-2a6 6 0 00-12 0v2 M13 7a4 4 0 11-8 0 4 4 0 018 0 M17 4a4 4 0 010 7 M18 14q4 1 4 7",
@@ -1031,11 +1154,16 @@ function go(to){
   if(maps)views.map=atlas;
   if(!publicView)views.research=dashboard;
   if(!publicView&&media.size)views.documents=drawDocuments;
+  if(news.length)views.news=drawNews;
   for(const key of Object.keys(views)){
     const b=button(t(key),()=>{
+      if(key==="news")return showNews();
       if(key==="documents"){galleryPerson="";researchFiles=false}
       go(key);
-    });b.prepend(symbol(key));if(key===page)b.setAttribute("aria-current","true");nav.append(b);
+    });b.prepend(symbol(key));
+    if(key==="news")b.className="newsNav";
+    if(key==="news"&&unseen)b.append(el("span","unreadPill",unseen));
+    if(key===page)b.setAttribute("aria-current","true");nav.append(b);
   }
   select.setAttribute("aria-label",t("language"));
   codes.forEach((code,i)=>select.add(new Option(["English","Русский","עברית"][i],code,false,lang===code)));

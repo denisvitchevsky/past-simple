@@ -212,6 +212,8 @@ def html(j,a):
                 lead['review_needed']=True
         data['leads'].sort(key=lambda row:order.get(row['id'],len(order)))
         from media import enrich
+        from history import annotate
+        annotate(j,data)
         enrich(j.root,data)
         index=j.root/'evidence.html'
         page=render.build(projection(data),a.lang,a.maps,a.context,focus=a.focus,scope=a.scope,
@@ -343,6 +345,7 @@ def command(j,a):
             require(d.tzinfo and d>dt.datetime.now(dt.timezone.utc),'Future time with zone required')
             end=d.isoformat()
         settings=dict(mode=a.mode,deadline=end,focus=read(a.focus) if a.focus else '')
+        settings['after_seq']=j.db.execute('SELECT COALESCE(MAX(seq),0) FROM versions').fetchone()[0]
         j.db.execute('INSERT INTO runs(started,settings) VALUES (?,?)',(stamp(),encode(settings)))
         return handoff(j)
     if cmd=='finish':

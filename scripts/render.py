@@ -71,6 +71,8 @@ def _select(data, public, maps, context):
                     path = _attachment(item.pop(field))
                     if path:
                         item[field] = path
+            if not public and kind in SHARED and "historyKey" in data and "history" in row:
+                item["history"] = row["history"]
             if not public and kind=="sources":
                 for k in ("document_type","place","archive","date","reading","gallery","examined","subjects"):
                     if k in row:
@@ -108,6 +110,8 @@ def _select(data, public, maps, context):
     if public:
         cited = {s for k in ("claims", "relations") for row in out[k] for s in row["sources"]}
         out["sources"] = [s for s in out["sources"] if s["id"] in cited]
+    elif "historyKey" in data:
+        out["historyKey"] = data["historyKey"]
     return out
 
 
