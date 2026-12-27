@@ -181,6 +181,14 @@ const document={documentElement:{lang:"en",dataset:{}},body:new Element(),queryS
         checks = r"""
 assert.equal(selected,"P2");
 assert.equal(root.dataset.theme,"light");
+assert.equal(mediaItems("P1").length,2);
+assert.equal(mediaItems("P2").length,1);
+assert(bySource.get("S1").direct.has("P1"));
+assert(bySource.get("S1").related.has("P2"));
+assert(!bySource.get("S1").direct.has("P2"));
+assert.equal(mediaItems("P4").length,0);
+assert.equal(bySource.get("S1").pages[0].url,"Research/private_scan.pdf");
+assert.equal(mediaItems("",true).length,0);
 assert.equal(shortDate("1900-02-29"),"1900-02-29");
 assert.equal(shortDate("about 1912"),"about 1912");
 assert.equal(shortDate("1900-09-03").includes("1900"),true);

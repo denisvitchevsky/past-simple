@@ -74,8 +74,14 @@ def _check_db(path, files=None):
         validate_db(db)
         if files is not None:
             index = {_safe_name(name): name for name in files}
-            for body, in db.execute("SELECT body FROM items"):
+            for kind,body in db.execute("SELECT kind,body FROM items"):
                 record = json.loads(body)
+                for page in record.get("attachments",[]) if kind=="sources" else []:
+                    filename=page["path"]
+                    _managed(filename)
+                    stored=index.get(_safe_name(filename))
+                    _need(filename.startswith("Research/") and stored and page["sha256"]==files[stored],
+                          "Missing or changed source page")
                 for field in ("path", "photo"):
                     if record.get(field):
                         filename = record[field]

@@ -79,6 +79,8 @@ def references(kind, row):
                         ('lead','leads'), ('ticket','tasks'), ('source','archives')):
         if row.get(key):
             refs.add((target,identifier(row[key])))
+    if kind=='sources':
+        refs.update(('people',identifier(i)) for i in row.get('subjects',[]))
     if kind=='sources' and row.get('origin'):
         refs.add(('sources',identifier(row['origin'])))
     for field, target in (('sources','sources'),('family_pair','people'),('conflicting_events','events')):

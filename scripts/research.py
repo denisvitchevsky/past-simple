@@ -89,6 +89,9 @@ def put(j,kind,obj,insert=False):
                 require(obj.pop('replace_digest',None)==old['sha256'],'Attachment changed. Verify it and provide replace_digest with the previous checksum.')
             obj['sha256']=current
     require(not obj.get('sha256') or obj.get('photo') or obj.get('path'),'Digest without an attachment')
+    if kind=='sources':
+        from media import register
+        register(j,obj)
     if kind=='claims' and obj.get('family_relation'):
         rel=j.one('relations',obj['family_relation'])
         pair=[rel['a'],rel['b']]

@@ -77,3 +77,9 @@ Use [exchange procedures](EXCHANGE.md) for portable backups, restore and format 
 | Browser opens a blank tree | Check whether people exist, the viewer is current and local JavaScript is enabled. A public copy excludes unapproved people. |
 | Source link unavailable | Verify its recorded locator, access conditions and relative Research path. Keep unavailable pages recorded as gaps. |
 | Archive unavailable through subscription | Follow the provider’s rules. Ask for an authorized extract if needed. Never share login details. |
+
+## Documents and photos
+
+In your private tree, open a thumbnail or choose **View all** on a profile. The collection also has a **Documents & photos** tab. Filter by person, year, place, archive, type or review status. Search captions, titles, locators and readings. A related record may concern a relative or a tentative link. Check the cited claims in the reader.
+
+Use the arrows to change pages, pinch or use + and − to zoom, drag to pan, rotate a scan, or choose Fit to reset. Escape closes the reader. The original PDF opens separately in the same tab using your browser’s PDF support. Keep Research/ beside the HTML. A large book may have only selected page previews. Under Research, open **Research files** for supporting material kept out of family galleries. The separate sharing candidate excludes the private document collection.

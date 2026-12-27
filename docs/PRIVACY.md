@@ -26,7 +26,7 @@ Use an explicit allowlist of approved fields and deceased people. Review source 
 
 Use corrections for ordinary research mistakes so previous readings can be reconstructed. For deliberate removal, preview the affected records and obtain specific authorization before irreversible action. Finish the research session before previewing removal. The redaction preview lists the chosen record, dependent items discovered in current and earlier revisions and every affected snapshot and generated HTML copy. It can include tasks, observations and conclusions. The command removes the listed items and their versions, then attempts to remove every listed file. This discards recovery points for unrelated research as well. Check the exact preview with the user before repeating the same command with --confirm. Review cleanup warnings and rerun checks afterwards.
 
-Check the original interview, session focus, free text, attachment files, drafts, exports, old backups, logs and synced locations separately. Unstructured references cannot be reliably identified by the program. Do not claim complete erasure. Report residual data and obtain separate approval before removing any other copies.
+Check Research/gallery.json, derivative page previews, staged files, the original interview, session focus, free text, attachment files, drafts, exports, old backups, logs and synced locations separately. Unstructured references cannot be reliably identified by the program. Do not claim complete erasure. Report residual data and obtain separate approval before removing any other copies.
 
 ## Additional safeguards
 

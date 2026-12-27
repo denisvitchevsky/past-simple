@@ -39,7 +39,7 @@ def args():
     commands=p.add_subparsers(dest='cmd',required=True)
     for name,fields in {
         'resume':'','begin':'lead file','complete':'ticket file','asset':'ticket file',
-        'draft':'file','confirm':'','start':'','finish':'','status':'','refresh':'','audit':'','check':'',
+        'preserve':'file','draft':'file','confirm':'','start':'','finish':'','status':'','refresh':'','audit':'','check':'',
         'snapshot':'','recover':'file','migrate':'','history':'type id','put':'type file',
         'load':'file','get':'type','lookup':'file','find':'term','next':'','merge':'id into','split':'id',
         'redact':'type id','claim':'lead','release':'lead','review':'lead file',
@@ -211,6 +211,8 @@ def html(j,a):
             if lead.get('dry',0)>=3 or lead['state']=='review':
                 lead['review_needed']=True
         data['leads'].sort(key=lambda row:order.get(row['id'],len(order)))
+        from media import enrich
+        enrich(j.root,data)
         index=j.root/'evidence.html'
         page=render.build(projection(data),a.lang,a.maps,a.context,focus=a.focus,scope=a.scope,
                           compact=a.compact,draft=j.phase() in ('interview','awaiting_launch'),
@@ -373,6 +375,8 @@ def command(j,a):
         validate_db(j.db)
         for k in ('sources','people'):
             for row in j.all(k):
+                for page in row.get('attachments',[]) if k=='sources' else []:
+                    require(digest(safe(j.root,page['path']))==page['sha256'],'Changed page '+row['id'])
                 if row.get('sha256'):
                     path=safe(j.root,row.get('path') or row.get('photo'))
                     require(digest(path)==row['sha256'], 'Changed attachment '+row['id'])
@@ -436,6 +440,9 @@ def command(j,a):
         return exchange.export_data(data,a.format,output_file(a.file))
     if cmd!='release':
         j.require_active()
+    if cmd=='preserve':
+        from media import preserve
+        return preserve(j,BASE,json.loads(read(a.file)),load)
     if cmd in ('put','load','import'):
         if cmd=='import':
             import exchange

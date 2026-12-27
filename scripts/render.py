@@ -71,6 +71,25 @@ def _select(data, public, maps, context):
                     path = _attachment(item.pop(field))
                     if path:
                         item[field] = path
+            if not public and kind=="sources":
+                for k in ("document_type","place","archive","date","reading","gallery","examined","subjects"):
+                    if k in row:
+                        item[k]=row[k]
+                pages={}
+                if row.get("volume"):
+                    item["volume"]=_attachment(row["volume"])
+                for page in [*row.get("attachments",[]),row]:
+                    path=_attachment(page.get("path"))
+                    if not path or not path.lower().endswith((".jpg",".jpeg",".webp",".png",".gif",".avif",".pdf")):
+                        continue
+                    key=page.get("sha256") or path
+                    entry=pages.setdefault(key,dict(path=path,captions=[]))
+                    if type(page.get("page")) is int:
+                        entry["page"]=page["page"]
+                    if page.get("caption") and page["caption"] not in entry["captions"]:
+                        entry["captions"].append(page["caption"])
+                if pages:
+                    item["pages"]=list(pages.values())
             if not public and row.get("review_needed"):
                 item["review_needed"] = True
             if not public and isinstance(row.get("translations"), dict):

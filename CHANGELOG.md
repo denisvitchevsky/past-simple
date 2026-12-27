@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.11 · 27 December 2026
+
+Add private document galleries, multi-page scan reader, research-only files, optional PDF previews and digest-based preservation. Schema 2 is unchanged. Back up before adding secondary attachments and use this version for integrity checks.
+
 ## 0.1.0-rc.10 · 27 December 2026
 
 Refresh the family viewer with a light default, optional dark theme, monogram cards, flexible names and dates, and a life timeline. Use documented shared parents to label siblings in the view. Keep underlying records and citations unchanged.

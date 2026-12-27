@@ -1,6 +1,20 @@
 "use strict";
 (() => {
 const dict = {
+  pdfPage:["PDF page","Страница PDF","עמוד PDF"],
+  documents:["Documents & photos","Документы и фото","מסמכים ותמונות"],photo:["Photo","Фото","תמונה"],
+  researchFiles:["Research files","Материалы поиска","קובצי מחקר"],viewAll:["View all","Все","הצגת הכול"],
+  directDoc:["Direct citation","Прямая ссылка","אזכור ישיר"],familyDoc:["Related record","Связанная запись","רשומה קשורה"],
+  reading:["Reading notes","Примечания","הערות קריאה"],citedFor:["Where this source is cited","С чем связана запись","טענות המבוססות על המקור"],
+  docYear:["Year","Год","שנה"],placesFilter:["Place","Место","מקום"],repository:["Archive","Архив","ארכיון"],
+  docType:["Document type","Тип документа","סוג המסמך"],docState:["Review status","Состояние","מצב בדיקה"],
+  noTranslation:["No translation","Без перевода","ללא תרגום"],noReading:["No transcription","Нет расшифровки","ללא תמלול"],
+  unchecked:["No recorded examination","Нет отметки о проверке","ללא בדיקה מתועדת"],resetFilters:["Reset filters","Сбросить","איפוס"],
+  findDoc:["Search titles and text","Поиск по названию и тексту","חיפוש בכותרת ובטקסט"],pages:["pages","стр.","עמ׳"],
+  unavailable:["File unavailable","Файл недоступен","הקובץ לא זמין"],openPdf:["Open original PDF","Открыть PDF","פתיחת PDF"],
+  fitScan:["Fit","Вписать","התאמה"],rotate:["Rotate","Повернуть","סיבוב"],closeDoc:["Close","Закрыть","סגירה"],
+  prevDoc:["Previous page","Назад","עמוד קודם"],nextDoc:["Next page","Далее","עמוד הבא"],
+
   sibling:["Sibling","Брат или сестра","אח או אחות"],relative:["Relative","Родственник","קרוב משפחה"],
   grandparent:["Grandparent","Бабушка или дедушка","סב או סבתא"],grandchild:["Grandchild","Внук или внучка","נכד או נכדה"],
   from:["Path from","Путь от","מסלול מאת"],noPath:["No known path","Связь не найдена","אין מסלול ידוע"],
@@ -226,6 +240,220 @@ function anchor(text,url){
 function image(path,alt,cls){
   const img=el("img",cls);img.alt=alt;img.loading="lazy";img.onerror=()=>img.remove();img.src=path;return img;
 }
+const media=new Map(),bySource=new Map(),uses=new Map();
+for(const r of [...data.claims,...data.relations])for(const id of new Set(r.sources||[])){
+  if(!uses.has(id))uses.set(id,[]);
+  uses.get(id).push(r);
+}
+function addMedia(s,portrait=null){
+  const sourcePages=s.pages?.length?s.pages:[{path:s.path,captions:[]}];
+  let pages=sourcePages.map(p=>({...p,url:safeLink(p.path,true)})).filter(p=>p.url&&/\.(jpg|jpeg|png|webp|gif|avif|pdf)$/i.test(p.url));
+  if(!pages.length)return;
+  if(s.volume&&pages.some(p=>p.page))pages=pages.filter(p=>!p.url.toLowerCase().endsWith(".pdf"));
+  const records=uses.get(s.id)||[],direct=new Set(s.subjects||[]),related=new Set(),years=new Set(),places=new Set();
+  if(portrait)direct.add(portrait);
+  const addYears=value=>{for(const y of String(value||"").match(/\b(?:1[0-9]{3}|20[0-9]{2})\b/g)||[])years.add(y)};
+  addYears(s.date||s.title);
+  if(s.place)places.add(s.place);
+  for(const r of records){
+    if(r.status==="excluded")continue;
+    if(r.person&&!s.subjects?.length&&confirmed(r))direct.add(r.person);
+    for(const id of r.person?[r.person]:[r.a,r.b])related.add(id);
+    if(!s.date)addYears(r.date);
+    if(!s.place&&r.place)places.add(r.place);
+  }
+  for(const id of direct)related.delete(id);
+  const peopleIds=new Set([...direct,...related].filter(id=>people.has(id)));
+  const family=s.gallery??(peopleIds.size>0&&!/^(administrative|inventory|guide|search|research)$/i.test(s.kind));
+  const archive=s.archive||(s.locator?.includes(" · ")?s.locator.split(" · ")[0]:"");
+  const item={s,pages,records,direct,related,peopleIds,years,places,archive,family,portrait,
+    type:s.document_type||(portrait?"photo":pages[0].url.toLowerCase().endsWith(".pdf")?"PDF":s.kind)};
+  const key=portrait?"photo:"+portrait:"doc:"+s.id;
+  media.set(key,item);
+  if(!portrait)bySource.set(s.id,item);
+}
+if(!publicView){
+  for(const s of sources.values())addMedia(s);
+  for(const p of people.values())if(p.photo)addMedia({title:name(p.id),path:p.photo},p.id);
+}
+const typeName=m=>m.s.document_type||t(m.type);
+const mediaTitle=m=>m.portrait?name(m.portrait):get(m.s,"title");
+function mediaItems(person,privateFiles=false){
+  return [...media.values()].filter(m=>m.family!==privateFiles&&(!person||m.peopleIds.has(person)))
+    .sort((a,b)=>Number(b.direct.has(person))-Number(a.direct.has(person))||Number(!!b.s.translation)-Number(!!a.s.translation));
+}
+function mediaCard(m,person){
+  const b=button("",()=>openMedia(m),"mediaCard"),cover=el("span","cover");
+  const page=m.pages[0];
+  if(/\.pdf$/i.test(page.url))cover.append(el("strong","pdfLabel","PDF"));
+  else{
+    const img=image(page.url,mediaTitle(m),"");img.alt="";
+    img.onerror=()=>cover.replaceChildren(field(t("unavailable")));
+    cover.append(img);
+  }
+  if(m.pages.length>1)cover.append(el("span","pageCount",m.pages.length+" "+t("pages")));
+  const info=el("span","mediaCaption");
+  info.append(field(mediaTitle(m),"","strong"),field(join(typeName(m),m.s.date||""),"muted","small"));
+  if(person)info.append(field(t(m.direct.has(person)?"directDoc":"familyDoc"),"docRole","small"));
+  if(m.s.review_needed||m.records.some(r=>r.review_needed))info.append(badge({review_needed:true}));
+  b.append(cover,info);return b;
+}
+function gallery(a,id){
+  const items=mediaItems(id);
+  if(!items.length)return;
+  const box=el("section","personMedia"),grid=el("div","mediaGrid");
+  const more=button(t("viewAll")+" ("+items.length+")",()=>{galleryPerson=id;go("documents")},"text");
+  box.append(row(el("h3","grow",t("documents")),more),grid);
+  for(const item of items.slice(0,3))grid.append(mediaCard(item,id));
+  a.append(box);
+}
+let galleryPerson="",researchFiles=false;
+function drawDocuments(){
+  if(publicView)return;
+  const all=mediaItems("",researchFiles);
+  const title=el("h2","grow",t(researchFiles?"researchFiles":"documents")),count=el("span","badge");
+  main.append(row(title,count,button(t(researchFiles?"research":"tree"),()=>go(researchFiles?"research":"tree"))));
+  const filters=el("div","filters"),grid=el("div","mediaGrid"),search=el("input");
+  const input=(key,values,display=x=>x)=>{
+    const select=el("select");select.setAttribute("aria-label",t(key));select.add(new Option(t(key),""));
+    for(const v of [...new Set(values)].filter(Boolean).sort((a,b)=>display(a).localeCompare(display(b),lang)))
+      select.add(new Option(display(v),v));
+    select.onchange=draw;filters.append(select);return select;
+  };
+  search.type="search";search.placeholder=t("findDoc");search.setAttribute("aria-label",t("findDoc"));search.oninput=draw;filters.append(search);
+  const person=input("people",all.flatMap(m=>[...m.peopleIds]),name);
+  if(galleryPerson&&all.some(m=>m.peopleIds.has(galleryPerson)))person.value=galleryPerson;
+  const year=input("docYear",all.flatMap(m=>[...m.years]));
+  const place=input("placesFilter",all.flatMap(m=>[...m.places]));
+  const archive=input("repository",all.map(m=>m.archive)),type=input("docType",all.map(typeName));
+  const state=input("docState",["noTranslation","noReading","unchecked","needsReview"],t);
+  filters.append(button(t("resetFilters"),()=>{for(const e of [person,year,place,archive,type,state,search])e.value="";draw()},"text"));
+  main.append(filters,grid);
+  function draw(){
+    galleryPerson=person.value;
+    const q=search.value.trim().normalize().toLowerCase();
+    const results=all.filter(m=>{
+      const s=m.s;
+      if(person.value&&!m.peopleIds.has(person.value)||year.value&&!m.years.has(year.value)||
+         place.value&&!m.places.has(place.value)||archive.value&&archive.value!==m.archive||
+         type.value&&type.value!==typeName(m))return false;
+      if(state.value==="noTranslation"&&s.translation||state.value==="noReading"&&s.transcription||
+        state.value==="unchecked"&&(s.examined??!!(s.transcription||s.translation||m.records.length))||
+        state.value==="needsReview"&&!s.review_needed&&!m.records.some(r=>r.review_needed))return false;
+      return !q||[s.id,s.title,mediaTitle(m),s.transcription,s.translation,s.locator,s.place,m.archive,typeName(m),
+        ...m.pages.flatMap(p=>p.captions),...[...m.peopleIds].map(name)].join(" ").normalize().toLowerCase().includes(q);
+    });
+    count.textContent=results.length+" / "+all.length;grid.replaceChildren();
+    if(!results.length)grid.append(field(t("no")));
+    else batches(grid,results,m=>mediaCard(m,person.value),24);
+  }
+  draw();
+}
+function openMedia(m){
+  const {s,pages}=m,dialog=el("dialog","reader"),sheet=el("div","readerSheet"),notes=el("div","readerNotes");
+  dialog.setAttribute("aria-label",mediaTitle(m));
+  const close=()=>dialog.close(),title=el("strong","grow",mediaTitle(m));
+  const top=row(title,button("×",close,"icon",t("closeDoc")));
+  top.classList.add("readerTop");
+  const stage=el("div","scanStage"),tools=el("div","scanTools"),caption=el("div","scanCaption");
+  const prev=button("‹",()=>show(index-1),"icon",t("prevDoc")),next=button("›",()=>show(index+1),"icon",t("nextDoc"));
+  const label=el("span","scanNumber"),link=anchor(t("document"),pages[0].url);
+  let index=0,rotation=0,scale=1,x=0,y=0,img=null;
+  const points=new Map();
+  function paint(){
+    if(!img)return;
+    const factor=rotation%180?Math.min(stage.clientWidth/img.naturalHeight,stage.clientHeight/img.naturalWidth):
+      Math.min(stage.clientWidth/img.naturalWidth,stage.clientHeight/img.naturalHeight);
+    if(!Number.isFinite(factor)||!img.naturalWidth)return;
+    img.style.width=img.naturalWidth*factor+"px";img.style.height=img.naturalHeight*factor+"px";
+    img.style.transform="translate(-50%,-50%) translate("+x+"px,"+y+"px) rotate("+rotation+"deg) scale("+scale+")";
+  }
+  function reset(){x=y=0;scale=1;paint()}
+  function magnify(n,cx=0,cy=0){
+    const target=Math.max(1,Math.min(16,n));
+    x=cx+(x-cx)*target/scale;y=cy+(y-cy)*target/scale;scale=target;
+    if(scale===1)x=y=0;
+    paint();
+  }
+  const controls=[button("−",()=>magnify(scale/1.35),"icon",t("zoom")+" −"),button(t("fitScan"),reset),
+    button("+",()=>magnify(scale*1.35),"icon",t("zoom")+" +"),button("↻",()=>{rotation=(rotation+90)%360;reset()},"icon",t("rotate"))];
+  tools.dir="ltr";tools.append(prev,label,next,...controls,link);
+  stage.tabIndex=0;stage.setAttribute("aria-label",t("zoom"));
+  stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])};
+  const span=()=>{const [a,b]=points.values();return Math.hypot(b[0]-a[0],b[1]-a[1])};
+  stage.onpointermove=e=>{
+    const old=points.get(e.pointerId);if(!old)return;
+    const distance=points.size===2?span():0;
+    points.set(e.pointerId,[e.clientX,e.clientY]);
+    if(distance)magnify(scale*span()/distance);
+    else if(points.size===1){x+=e.clientX-old[0];y+=e.clientY-old[1];paint()}
+  };
+  stage.onlostpointercapture=e=>points.delete(e.pointerId);
+  let gesture=0;
+  stage.addEventListener("wheel",e=>{
+    if(!img)return;e.preventDefault();
+    if(gesture)return;
+    const r=stage.getBoundingClientRect();
+    if(e.ctrlKey||scale===1)magnify(scale*Math.exp(-e.deltaY*.01),e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
+    else{x-=e.deltaX;y-=e.deltaY;paint()}
+  },{passive:false});
+  for(const type of ["gesturestart","gesturechange","gestureend"])stage.addEventListener(type,e=>{
+    e.preventDefault();if(type==="gesturestart")gesture=scale;
+    if(type==="gesturechange"&&gesture)magnify(gesture*e.scale);
+    if(type==="gestureend")gesture=0;
+  },{passive:false});
+  function show(i){
+    if(i<0||i>=pages.length)return;
+    index=i;rotation=0;points.clear();stage.replaceChildren();
+    const p=pages[i],pdf=/\.pdf$/i.test(p.url);
+    const volume=safeLink(s.volume,true);
+    link.href=p.page&&volume?volume+"#page="+p.page:p.url;
+    link.textContent=t(p.page&&volume?"openPdf":"document");
+    caption.textContent=join(p.page?t("pdfPage")+" "+p.page:"",...p.captions);
+    label.textContent=(index+1)+" / "+pages.length;
+    prev.disabled=!index;next.disabled=index===pages.length-1;
+    for(const b of controls)b.disabled=pdf;
+    if(pdf){img=null;stage.append(anchor(t("openPdf"),p.url));return}
+    const current=img=el("img");current.draggable=false;current.alt=caption.textContent||mediaTitle(m);
+    current.onload=paint;current.onerror=()=>{if(current===img)stage.replaceChildren(field(t("unavailable")))};
+    stage.append(current);reset();current.src=p.url;
+  }
+  dialog.onkeydown=e=>{
+    if(e.key==="0")reset();
+    if(e.key==="ArrowLeft")show(index-1);
+    if(e.key==="ArrowRight")show(index+1);
+    if(e.key==="+")magnify(scale*1.35);
+    if(e.key==="-")magnify(scale/1.35);
+  };
+  sheet.append(tools,stage,caption);
+  notes.append(field(join(typeName(m),s.date,s.place),"eyebrow"),field(mediaTitle(m),"","h2"));
+  if(s.review_needed)notes.append(badge(s));
+  const peopleRow=row();
+  for(const id of m.peopleIds)peopleRow.append(button(name(id),()=>{close();jump(id)},"text"));
+  if(m.peopleIds.size)notes.append(el("h3","",t("people")),peopleRow);
+  for(const key of ["transcription","translation","reading"]){
+    const value=get(s,key);
+    if(value)notes.append(el("h3","",t(key)),field(value,"reading"));
+  }
+  if(m.records.length){
+    notes.append(el("h3","",t("citedFor")));
+    for(const r of m.records){
+      const line=el("p");
+      line.append(badge(r)," ",field(r.person?join(name(r.person),get(r,"text")):join(name(r.a),t(r.kind),name(r.b)),"","bdi"));
+      notes.append(line);if(r.reasoning)textPair(notes,"reasoning",get(r,"reasoning"));
+      if(r.conflicts)textPair(notes,"conflicts",get(r,"conflicts"));
+    }
+  }
+  if(!m.portrait){
+    notes.append(el("h3","",t("sources")),field(join(s.id,s.archive,get(s,"locator"))));
+    for(const k of ["accessed","origin"])textPair(notes,k,s[k]);
+    const url=safeLink(s.url,false);if(url)notes.append(anchor(t("website"),url));
+  }
+  const body=el("div","readerBody");body.append(sheet,notes);dialog.append(top,body);
+  dialog.onclose=()=>{window.removeEventListener("resize",paint);dialog.remove()};
+  doc.body.append(dialog);dialog.showModal();window.addEventListener("resize",paint);show(0);
+}
+
 function source(s,printing=false){
   const box=el("div","source");
   if(!s){box.append(el("strong","warn",t("missingCitation")));return box}
@@ -238,6 +466,7 @@ function source(s,printing=false){
   if(!printing||!options.compact){
     for(const key of ["transcription","translation"])textPair(box,key,s[key]);
   }
+  if(!printing&&bySource.has(s.id))box.append(button(t("documents"),()=>openMedia(bySource.get(s.id)),"modeSwitch"));
   const path=safeLink(s.path,true),url=safeLink(s.url,false);
   if(path&&!(printing&&options.compact)){
     if(/\.(jpg|jpeg|png|webp|gif|avif)$/i.test(path))box.append(image(path,get(s,"title"),""));
@@ -331,6 +560,7 @@ function profile(p,print=false){
   }
   const aliases=get(p,"aliases");
   if(aliases?.length)a.append(field(t("aliases")+" · "+fmt(aliases),"aliases muted"));
+  if(!print&&!publicView)gallery(a,p.id);
   function section(key,items,make){
     if(!items.length)return;
     const box=el("section",["facts","proposed","excluded","context"].includes(key)?"timeline":"");
@@ -681,6 +911,7 @@ function drawSources(){
 function dashboard(){
   if(publicView)return;
   const actions=row(button(t("tree"),()=>go("tree"),"modeSwitch"));
+  if(mediaItems("",true).length)actions.append(button(t("researchFiles"),()=>{researchFiles=true;galleryPerson="";go("documents")}));
   if(options.evidenceIndex)actions.append(anchor(t("evidenceIndex"),"evidence.html"));
   main.append(actions);
   heading("research",data.leads.length);
@@ -772,6 +1003,7 @@ function emblem(){
   return mark;
 }
 const symbols={
+ documents:"M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M17 8a1.4 1.4 0 11-2.8 0 1.4 1.4 0 012.8 0",
  tree:"M9 3h6v5H9z M12 8v5 M5 17v-4h14v4 M2 17h6v5H2z M16 17h6v5h-6z",
  people:"M15 21v-2a6 6 0 00-12 0v2 M13 7a4 4 0 11-8 0 4 4 0 018 0 M17 4a4 4 0 010 7 M18 14q4 1 4 7",
  sources:"M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14",
@@ -798,8 +1030,12 @@ function go(to){
   if(sources.size)views.sources=drawSources;
   if(maps)views.map=atlas;
   if(!publicView)views.research=dashboard;
+  if(!publicView&&media.size)views.documents=drawDocuments;
   for(const key of Object.keys(views)){
-    const b=button(t(key),()=>go(key));b.prepend(symbol(key));if(key===page)b.setAttribute("aria-current","true");nav.append(b);
+    const b=button(t(key),()=>{
+      if(key==="documents"){galleryPerson="";researchFiles=false}
+      go(key);
+    });b.prepend(symbol(key));if(key===page)b.setAttribute("aria-current","true");nav.append(b);
   }
   select.setAttribute("aria-label",t("language"));
   codes.forEach((code,i)=>select.add(new Option(["English","Русский","עברית"][i],code,false,lang===code)));
