@@ -22,11 +22,36 @@
 
 ## Get started
 
-You need an AI agent that can read local files and run Python 3.9+ with SQLite. The interview is included. You can answer in any language and keep names in their original spelling.
+### 1. Install Past Simple
 
-1. **Install the skill.** Download the repository ZIP from **Code → Download ZIP**, extract it, and name the folder `past-simple`. Ask your agent to review and install the whole folder. For Codex, place it at `~/.agents/skills/past-simple/` and start a new session. [Other hosts](references/hosts.md)
-2. **Open a private folder** for your family, outside the skill, Git repositories and synced drives. Review [privacy settings](docs/PRIVACY.md) and your AI provider’s file handling before adding personal records.
-3. **Ask one question.** You can start with a name, a place or a family memory. Try this prompt with your own details.
+Copy this into your AI agent’s chat.
+
+```text
+Install the Past Simple skill from https://github.com/denisvitchevsky/past-simple
+Review SKILL.md, install the complete skill folder, and check that you can
+read local files and run Python 3.9 or newer with SQLite.
+```
+
+<details>
+<summary>Prefer to install it yourself?</summary>
+
+[Download the ZIP](https://github.com/denisvitchevsky/past-simple/archive/refs/heads/main.zip), extract it, and rename `past-simple-main` to `past-simple`. Move the whole folder into your agent’s skills directory.
+
+For **Codex**, you can also install with Git from a terminal.
+
+```sh
+git clone https://github.com/denisvitchevsky/past-simple.git ~/.agents/skills/past-simple
+```
+
+The file `~/.agents/skills/past-simple/SKILL.md` should now exist. [Setup for other agents](references/hosts.md)
+
+</details>
+
+### 2. Start your family project
+
+Open a new session in an empty, private folder outside Git and synced drives. Your agent may send files to its provider. [Review privacy options](docs/PRIVACY.md) before sharing personal records.
+
+Start with whatever you remember, in any language. A name and a place are enough.
 
 ```text
 Use past-simple to find out who my grandmother’s parents were.

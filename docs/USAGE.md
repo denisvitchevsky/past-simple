@@ -2,7 +2,7 @@
 
 ## Five-minute start
 
-You can do this in conversation. Ask a trusted agent with file access to inspect the distribution, install the complete skill folder in its local skills directory and follow SKILL.md. If your agent already has the folder, tell it where to read that file. Give it a private, separate workspace for the family. Start a second family in a different workspace.
+Follow the [installation steps](../README.md#get-started) or give your agent the path to an existing copy of `SKILL.md`. Start a new session in a separate private folder for each family. You can work in any language and keep names in their original spelling.
 
 > Use past-simple here. Start with my grandfather’s birthplace. I can describe the village but I don’t know its modern name. Work only from my recollections for now.
 
