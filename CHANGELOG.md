@@ -2,7 +2,7 @@
 
 ## 0.1.0-rc.4 · 27 December 2026
 
-Comprehensive intake, optional quick start, private draft tree and agent-led readiness review. New sessions require explicit launch via `start --user-ready`. Already active sessions retain their existing scope. Optional questions are saved for a checkpoint. Schema 2 is unchanged.
+Up to three interview rounds per project, optional one-round quick start, private draft tree and agent-led readiness review. New sessions require explicit launch via `start --user-ready`. Already active sessions retain their existing scope. Optional questions are saved for a checkpoint. Schema 2 is unchanged.
 
 
 ## 0.1.0-rc.3 · 27 December 2026

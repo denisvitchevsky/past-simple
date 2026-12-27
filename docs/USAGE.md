@@ -6,7 +6,7 @@ You can do this in conversation. Ask a trusted agent with file access to inspect
 
 > Use past-simple here. Start with my grandfather’s birthplace. I can describe the village but I don’t know its modern name. Work only from my recollections for now.
 
-You can give approximate answers, skip questions and correct earlier statements. Initials are fine. The agent should summarize the research question, family sketch and privacy choices, then wait for confirmation. The private draft tree updates during the interview. When the remaining questions need records, the agent recommends a plan. Choose **Start research**, **Keep adding details** or **Save for later** in chat. Quick start shortens the interview. Both routes wait for your explicit launch. During research the agent groups optional questions for a stopping point. If two people were confused, describe the difference in your own words.
+You can give approximate answers, skip questions and correct earlier statements. Initials are fine. The agent should summarize the research question, family sketch and privacy choices, then wait for confirmation. The private draft tree updates during the interview. When the remaining questions need records, the agent recommends a plan. Choose **Start research**, **Keep adding details** or **Save for later** in chat. Expect up to three rounds across all branches, or one for quick start. More rounds are optional. Both routes wait for your explicit launch. During research the agent groups optional questions for a stopping point. If two people were confused, describe the difference in your own words.
 
 > That address came from my aunt. She was unsure of the year. Keep her exact wording and show the competing dates separately.
 

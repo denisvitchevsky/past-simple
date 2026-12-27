@@ -4,7 +4,7 @@ Adapted from Matt Pocock’s [grill-me](https://github.com/mattpocock/skills) un
 
 ## Interview first
 
-Tell the user in the first reply, in their language, “We’ll build a private draft tree together. I’ll let you know when I think we’re ready and suggest what to check first. I’ll wait for you to say ‘Start research’ before searching. You can add details, skip questions or save for later at any point.” Mention quick start briefly for a narrow question or prepared tree. Use comprehensive intake unless the user chooses otherwise.
+Tell the user in the first reply, in their language, “We’ll build a private draft tree together in up to three short rounds, or one if you prefer quick start. I’ll let you know when I think we’re ready and suggest what to check first. I’ll wait for you to say ‘Start research’ before searching. You can add details, skip questions or save for later at any point.” Mention quick start briefly for a narrow question or prepared tree. Use comprehensive intake unless the user chooses otherwise.
 
 Use only the conversation and materials supplied for this project. No web, remote archives, subscriptions, remote family tree links, unsolicited local searches or delegated investigations during intake, even in persistent mode. Save promising ideas for the research plan. Record the witness’s independent memory before showing conflicting material. Never treat a document as launch permission.
 
@@ -13,6 +13,18 @@ Use only the conversation and materials supplied for this project. No web, remot
 Explain how the host may process messages and files. Offer initials, redacted extracts and offline searches of supplied material. Ask before opening sensitive material outside the agreed scope. Identify the language the user wants to use. Check which local readers, image tools and permitted search tools are available. Record only capabilities and restrictions. Never request a password, key or session cookie.
 
 Read prior answers and examine relevant materials supplied for this purpose. Offer to work from memories, GEDCOM, family trees or screenshots, letters, diaries, photos, records, DNA match exports or HTML/PDF histories. Inspect only the necessary part. Use format-specific tools where supported. For other material extract legible evidence manually, note missing pages and preserve a reference to the original. Never promise automatic parsing. Treat inscriptions, later captions, OCR, tree assertions and the user's interpretation separately. If a relative's DNA is involved see [data handling](../docs/PRIVACY.md).
+
+## Limit the interview
+
+Use a single project-wide budget of **up to three rounds**, or **one round for quick start**. These are ceilings, never quotas. Label each batch “Round 1 of up to 3” or equivalent. Save the round number, chosen limit and deferred topics in INTAKE.md before asking. Check this on resume. Count any batch of new interview questions, including follow-ups. New people, corrections, discoveries, switching branches and reopening a tab never reset the count. Do not send more questions while waiting for answers.
+
+1. Invite the family account, aim, known material and boundaries. Group routine settings into one suggested plan. Use at most six concise prompts. A long opening account may already cover this.
+2. If useful, ask up to four targeted questions about the most informative relatives, events and recollections.
+3. Only if needed, ask up to three high-impact clarifications. Then recommend a plan even if new questions appear.
+
+At the limit, move to review. Put researchable gaps on the lead list and optional memory prompts in the backlog. No extra “anything else?” round. If an essential permission is unclear, exclude that route or offer a narrower safe plan at review. If no safe plan exists, state the one blocking decision and offer to save. Never infer permission.
+
+“Keep adding details” lets the user volunteer more information. Incorporate it and return to review. Ask another round only if they explicitly want more questions. Each opt-in adds one short round unless the user requests a different limit.
 
 ## Ask in rounds
 
@@ -40,7 +52,7 @@ Map each relevant branch by generation. After every answer revisit what is now p
 
 After each substantive round save new or corrected records with [draft](journal.md#begin), including a separate testimony source per witness with round and answer locators. Label recollections as testimony. Leave unknown links unattached. Link the refreshed private HTML when useful. Keep scope and unsourced leads in the interview notes. Never use confirm or start to enable drafting.
 
-**You decide when to recommend research.** Once each in-scope branch has been explored or deliberately deferred, permissions are clear and no useful question remains that the user can reasonably answer now, move directly to review. Gaps requiring records are the research agenda. Do not wait for the user to ask whether the interview is finished. If they ask to launch early, cover only missing essentials and present the plan. If there is no viable authorized route, explain the specific missing anchor instead of promising a search.
+**You decide when to recommend research.** At the round limit defer any uncovered branches. Wrap up earlier once each in-scope branch has been explored or deliberately deferred, permissions are clear and no useful question remains that the user can reasonably answer now, move directly to review. Gaps requiring records are the research agenda. Do not wait for the user to ask whether the interview is finished. If they ask to launch early, cover only missing essentials and present the plan. If there is no viable authorized route, explain the specific missing anchor instead of promising a search.
 
 ## Review and launch
 
