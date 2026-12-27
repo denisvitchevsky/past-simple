@@ -69,6 +69,24 @@ Ask me what I remember and show me a draft tree before searching.
 
 The agent asks up to three short rounds of questions by default. Review the draft, correct anything it misunderstood, then say **Start research** when you’re ready. You can also **Keep adding details** or **Save for later**.
 
+## Going deeper with persistent mode
+
+A search for one birthplace can mean reading hundreds of unindexed pages, checking several spellings and comparing families with similar names. For work like this, we recommend [GPT‑6.3 Astra’s persistent mode in Codex](https://openai.com/index/introducing-gpt-6-3-astra/) or a similar option in your agent.
+
+Enable it in your host, then give the agent a specific question and a stopping point when you’re ready to begin.
+
+```text
+Start research. Find my great-grandfather’s birthplace.
+Compare records across the archives we agreed on. Try alternate spellings
+and investigate conflicting evidence. Keep the family tree updated.
+Stop when the evidence establishes his birthplace or you’ve exhausted
+the available leads. Tell me what remains uncertain.
+```
+
+Past Simple records which pages the agent checked and where gaps remain. If a lead goes cold, the agent can try another source. After an interruption, it can use the journal to resume from the last checkpoint.
+
+Long runs can use substantial AI and search resources. Check your provider limits and consider setting a deadline. [How extended investigations work](references/hosts.md#extended-investigations)
+
 ## Explore the family archive
 
 Open `genealogy-journal/reference.html` in your browser. The viewer works offline. Keep the adjacent `Research` folder with it so scans and documents stay linked.
@@ -91,6 +109,13 @@ The journal keeps the work between conversations. Open the same folder in a new 
 - **Keep the working copy private.** Your AI provider may process files remotely. The private HTML can include living people, notes and research history. Generate and review a [separate sharing copy](docs/PRIVACY.md#before-handing-over-a-copy) before distributing anything.
 
 ## FAQ
+
+<details>
+<summary><strong>Do I need persistent mode for Past Simple to remember my research?</strong></summary>
+
+No. **Persistent research** lets a supported agent keep working on an approved question for longer. **Persistent memory** comes from the local journal, which saves findings, citations and unfinished work in ordinary sessions too. The journal cannot keep an agent running or schedule a search. To pick up later, open the same project folder and ask the agent to resume.
+
+</details>
 
 <details>
 <summary><strong>What does it cost? Do I need an archive subscription?</strong></summary>
