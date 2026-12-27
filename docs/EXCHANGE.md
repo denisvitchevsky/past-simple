@@ -26,6 +26,17 @@ All ordinary exports may include living people, private notes, transcriptions an
 
 For CSV, record identifiers start with a literal hash and field names with a period. Preserve these prefixes, JSON quoting and the original data types. Transfer referenced media separately under the same relative paths when exchanging records through JSON or CSV. For a full project use a ZIP.
 
+## Print options
+
+For the full private edition, use `html` and `export pdf full.pdf` with the default full scope. For a focused private printout, use the relevant person ID in these examples.
+
+```
+html --focus P1 --scope branch --lang ru
+export pdf one-person.pdf --focus P1 --scope person --compact --lang he
+```
+
+The focus selects the initial person. Print scope can include everyone (full), only that person (person) or that person and descendants (branch). Compact printing skips media and transcripts. Check citations in the appendix, name direction and pagination. Keep a separate complete backup. **Scope controls printing only.** The private HTML can still contain the entire project. Never use compact mode or a branch filter as redaction. Generate a separate reviewed sharing candidate with `html --public` and follow [the privacy checklist](PRIVACY.md).
+
 ## GEDCOM scope
 
 This is a conservative subset of [FamilySearch GEDCOM 7](https://gedcom.io/specifications/FamilySearchGEDCOMv7.html). Verify interoperability with the intended destination before relying on it.

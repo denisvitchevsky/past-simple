@@ -101,7 +101,8 @@ def _hash(value):
     return base64.b64encode(hashlib.sha256(value.encode("utf-8")).digest()).decode("ascii")
 
 
-def build(data, lang="en", maps=False, context=False, public=False):
+def build(data, lang="en", maps=False, context=False, public=False,
+          focus=None, scope="full", compact=False):
     """Render a private working reference or an explicitly approved public subset.
 
     The caller must vet free text before sharing and audit the returned artifact.
@@ -112,7 +113,17 @@ def build(data, lang="en", maps=False, context=False, public=False):
         raise ValueError("Supported languages: en, ru, he")
     css = (ASSETS / "viewer.css").read_text(encoding="utf-8")
     script = (ASSETS / "viewer.js").read_text(encoding="utf-8")
-    payload = _json(_select(data, public, maps, context))
+    if scope not in ("full", "person", "branch"):
+        raise ValueError("Expected print scope full, person or branch")
+    rows = _select(data, public, maps, context)
+    if focus is not None and not any(p["id"] == focus for p in rows["people"]):
+        raise ValueError("Choose a focus person present in this edition")
+    if scope != "full" and not rows["people"]:
+        raise ValueError("The selected print scope requires a person")
+    payload = _json(rows)
+    # Keep settings separate so even a configured private focus cannot leak via
+    # public metadata. Scope limits print output, not the data embedded in HTML.
+    settings = _json(dict(focus=focus, scope=scope, compact=bool(compact)))
     images = "'none'" if public else "'self' file:"
     policy = (f"default-src 'none'; img-src {images}; script-src 'sha256-{_hash(script)}'; "
               f"style-src 'sha256-{_hash(css)}'; base-uri 'none'; form-action 'none'; object-src 'none'")
@@ -132,6 +143,7 @@ def build(data, lang="en", maps=False, context=False, public=False):
 <main></main>
 <div id="paper"></div>
 <script id="family-data" type="application/json">{payload}</script>
+<script id="view-settings" type="application/json">{settings}</script>
 <script>{script}</script>
 </body>
 </html>

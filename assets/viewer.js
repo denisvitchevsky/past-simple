@@ -1,6 +1,12 @@
 "use strict";
 (() => {
 const dict = {
+  from:["Path from","Путь от","מסלול מאת"],noPath:["No known path","Связь не найдена","אין מסלול ידוע"],
+  pin:["Start here","Начать здесь","התחלה כאן"],more:["Show more","Показать ещё","הצגת עוד"],
+  printScope:["Print selection","Объём печати","בחירת הדפסה"],full:["All profiles","Все профили","כל הפרופילים"],
+  person:["This person","Этот человек","אדם נבחר"],branch:["This person and descendants","Этот человек и потомки","אדם נבחר וצאצאים"],
+  compact:["Skip scans and transcripts","Без сканов и расшифровок","ללא סריקות ותמלילים"],
+  printNow:["Print","Печать","הדפסה"],reference:["Source appendix","Список источников","נספח מקורות"],
   archive:["Family archive","Семейный архив","ארכיון משפחתי"],
   tree:["Family tree","Дерево","עץ משפחה"],people:["People","Люди","אנשים"],
   sources:["Sources","Источники","מקורות"],research:["Research","Поиск","מחקר"],
@@ -72,7 +78,9 @@ const codes = ["en","ru","he"];
 const doc=document, root=doc.documentElement, main=doc.querySelector("main"), header=doc.querySelector("header");
 const data=JSON.parse(doc.getElementById("family-data").textContent);
 const publicView=doc.body.dataset.public==="1", maps=doc.body.dataset.maps==="1";
-let lang=root.lang, page="tree", selected=data.people[0]?.id, zoom=1, expanded=new Set([selected]);
+const options=JSON.parse(doc.getElementById("view-settings").textContent);
+let origin=options.focus??data.people[0]?.id;
+let lang=root.lang, page="tree", selected=origin, zoom=1, expanded=new Set([selected]);
 const t=k=>Object.hasOwn(dict,k)?dict[k][codes.indexOf(lang)]:String(k??"");
 const get=(r,key)=>r?.translations?.[lang]?.[key]??r?.[key]??"";
 const fmt=x=>Array.isArray(x)?x.join(" · "):String(x??"");
@@ -94,6 +102,41 @@ for (const r of data.relations) {
 }
 for (const list of relatives.values()) list.sort((a,b)=>Number(confirmed(b.r))-Number(confirmed(a.r)));
 for (const list of links.values()) list.sort((a,b)=>Number(confirmed(b.r))-Number(confirmed(a.r)));
+// Build once in record order. Keep first appearance of each person.
+const citations=new Map();
+for(const r of [...data.claims,...data.relations]){
+  for(const id of new Set(r.sources||[])){
+    if(!citations.has(id))citations.set(id,{people:new Set(),warnings:[]});
+    const group=citations.get(id);
+    for(const p of r.person?[r.person]:[r.a,r.b])group.people.add(p);
+    if(r.review_needed)group.warnings.push(r);
+  }
+}
+function pathTo(start,end){
+  const via=new Map([[start,null]]);
+  for(const id of via.keys()){
+    if(id===end){
+      const path=[];
+      for(let at=end;at!==start;at=via.get(at).previous)path.push(via.get(at).edge);
+      return path.reverse();
+    }
+    for(const edge of links.get(id)){
+      if(!via.has(edge.id))via.set(edge.id,{previous:id,edge});
+    }
+  }
+  return null;
+}
+function printPeople(){
+  if(options.scope==="full")return [...people.values()];
+  if(!selected)return [];
+  const ids=new Set([selected]);
+  if(options.scope==="branch"){
+    for(const id of ids)for(const edge of links.get(id)){
+      if(edge.r.a===id&&["parent","guardian","adoptive"].includes(edge.r.kind))ids.add(edge.id);
+    }
+  }
+  return [...ids].map(id=>people.get(id)).filter(Boolean);
+}
 root.dataset.theme=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
 
 function el(tag,cls="",text=null){
@@ -142,37 +185,56 @@ function anchor(text,url){
 function image(path,alt,cls){
   const img=el("img",cls);img.alt=alt;img.loading="lazy";img.onerror=()=>img.remove();img.src=path;return img;
 }
-function source(s){
+function source(s,printing=false){
   const box=el("div","source");
   if(!s){box.append(el("strong","warn",t("missingCitation")));return box}
   box.append(field(join(s.id,get(s,"title")),"","h4"));
   const k=["index","tree"].includes(s.kind)?s.kind+"Source":s.kind;
   box.append(field(join(t(k),get(s,"locator"))));
   if(get(s,"title")!==s.title)textPair(box,"original",s.title);
-  for(const key of ["accessed","origin","transcription","translation"])textPair(box,key,s[key]);
+  for(const key of ["accessed","origin"])textPair(box,key,s[key]);
+  if(!printing||!options.compact){
+    for(const key of ["transcription","translation"])textPair(box,key,s[key]);
+  }
   const path=safeLink(s.path,true),url=safeLink(s.url,false);
-  if(path){
+  if(path&&!(printing&&options.compact)){
     if(/\.(jpg|jpeg|png|webp|gif|avif)$/i.test(path))box.append(image(path,get(s,"title"),""));
     box.append(el("p"));
     box.lastChild.append(anchor(t("document"),path));
   }
-  if(url)box.append(anchor(t("website"),url));
+  if(url)box.append(anchor(printing?url:t("website"),url));
   return box;
 }
-function evidence(r){
+const references=new Map();
+function evidence(r,printing=false){
   const box=el("div","evidence");
   if(r.text&&r.text!==get(r,"text"))textPair(box,"original",r.text);
   for(const key of ["reasoning","conflicts"])textPair(box,key,get(r,key));
   if(!r.sources?.length)box.append(field(t("missingCitation"),"warn"));
-  for(const id of r.sources||[])box.append(source(sources.get(id)));
+  for(const id of new Set(r.sources||[])){
+    if(!printing){box.append(source(sources.get(id)));continue}
+    if(!references.has(id))references.set(id,"cite-"+(references.size+1));
+    const ref=el("a","citation","["+id+"]");ref.href="#"+references.get(id);box.append(ref," ");
+  }
   return box;
+}
+function lazyEvidence(d,r){
+  let ready=false;
+  function populate(){
+    if(!ready&&d.open){d.append(evidence(r));ready=true}
+  }
+  d.addEventListener("toggle",populate);
+  return populate;
 }
 function detail(r,title,print){
   const d=el("details"),s=el("summary");
   d.open=!!print;
   s.append(badge(r)," ",field(title,"","bdi"));
   if(r.date||r.place)s.append(field(join(r.date,get(r,"place")),"muted","div"));
-  d.append(s,evidence(r));return d;
+  d.append(s);
+  if(print)d.append(evidence(r,true));
+  else d.populate=lazyEvidence(d,r);
+  return d;
 }
 function dateMatches(date,summary){
   return String(date)===String(summary)||String(date).startsWith(String(summary)+"-");
@@ -188,7 +250,7 @@ function profile(p,print=false){
   const personName=name(p.id),d=dates(p);
   title.append(el("div","eyebrow",t("root")),field(personName,"","h2"));
   if(get(p,"name")!==p.name)title.append(field(p.name));
-  const photo=safeLink(p.photo,true),initials=[...String(personName).trim()][0]||"";
+  const photo=print&&options.compact?"":safeLink(p.photo,true),initials=[...String(personName).trim()][0]||"";
   const face=photo&&/\.(jpg|jpeg|png|gif|webp|avif)$/i.test(photo)?image(photo,personName,"avatar"):el("span","avatar",initials);
   const ident=el("div","identity");ident.append(face,title);a.append(ident);
   if(d){
@@ -198,7 +260,7 @@ function profile(p,print=false){
       const cite=claims.get(p.id).find(c=>c.kind===k&&confirmed(c)&&c.date&&dateMatches(c.date,p[k]));
       if(cite&&!print){
         const b=button(t(k)+" "+p[k]+" ["+cite.sources.join(", ")+"]",()=>{
-          const target=claimDetails.get(cite);target.open=true;target.scrollIntoView({block:"center"});
+          const target=claimDetails.get(cite)();target.open=true;target.populate();target.scrollIntoView({block:"center"});
         },"text");r.append(b);
       }else{
         const n=field(t(k)+" "+p[k]+(cite?"":" ?"),cite?"muted":"warn","span");
@@ -210,25 +272,31 @@ function profile(p,print=false){
   }
   const aliases=get(p,"aliases");
   if(aliases?.length)a.append(field(t("aliases")+" · "+fmt(aliases),"aliases muted"));
-  function section(key,elements){
-    if(!elements.length)return;
-    const box=el("section");box.append(el("h3","",t(key)),...elements);a.append(box);
+  function section(key,items,make){
+    if(!items.length)return;
+    const box=el("section");box.append(el("h3","",t(key)));a.append(box);
+    if(print){
+      for(const item of items)box.append(make(item));
+    }else return batches(box,items,make);
   }
-  const ties=relatives.get(p.id).map(({id,label,r})=>{
+  const claimDetails=new Map(),all=claims.get(p.id).slice().sort((a,b)=>String(a.date||"~").localeCompare(String(b.date||"~")));
+  function facts(key,predicate){
+    const records=all.filter(predicate),rendered=new Map();
+    const reveal=section(key,records,c=>{
+      const box=detail(c,get(c,"text"),print);rendered.set(c,box);return box;
+    });
+    if(!print)records.forEach((c,i)=>claimDetails.set(c,()=>{reveal(i);return rendered.get(c)}));
+  }
+  facts("facts",c=>c.kind!=="context"&&confirmed(c));
+  section("relationships",relatives.get(p.id),({id,label,r})=>{
     const box=detail(r,t(label)+" · "+name(id),print);
-    if(!print)box.insertBefore(button(t("reroot")+" → "+name(id),()=>jump(id),"text"),box.lastChild);
+    if(!print)box.append(button(t("reroot")+" → "+name(id),()=>jump(id),"text"));
     return box;
   });
-  const claimDetails=new Map(),all=claims.get(p.id).slice().sort((a,b)=>String(a.date||"~").localeCompare(String(b.date||"~")));
-  const facts=predicate=>all.filter(predicate).map(c=>{
-    const box=detail(c,get(c,"text"),print);claimDetails.set(c,box);return box;
-  });
-  section("facts",facts(c=>c.kind!=="context"&&confirmed(c)));
-  section("relationships",ties);
-  section("proposed",facts(c=>c.kind!=="context"&&uncertain(c)));
-  section("excluded",facts(c=>c.kind!=="context"&&!c.review_needed&&c.status==="excluded"));
-  section("context",facts(c=>c.kind==="context"));
-  section("questions",(data.leads||[]).filter(l=>l.person===p.id&&l.state!=="resolved").map(l=>field(get(l,"next")||get(l,"title"),"")));
+  facts("proposed",c=>c.kind!=="context"&&uncertain(c));
+  facts("excluded",c=>c.kind!=="context"&&!c.review_needed&&c.status==="excluded");
+  facts("context",c=>c.kind==="context");
+  section("questions",(data.leads||[]).filter(l=>l.person===p.id&&l.state!=="resolved"),l=>field(get(l,"next")||get(l,"title"),""));
   return a;
 }
 function svg(tag,attrs={}){
@@ -247,6 +315,18 @@ function drawTree(){
   legend.append(el("span","key",t("confirmed")),el("span","key uncertain",t("uncertain")),el("span","",t("connections")));
   fieldBox.tabIndex=0;fieldBox.setAttribute("role","region");fieldBox.setAttribute("aria-label",t("tree"));
   stage.append(canvas);fieldBox.append(stage);panel.append(bar,fieldBox,legend);
+  if(origin!==selected){
+    const trail=row(el("span","eyebrow",t("from")),personLink(origin));
+    trail.classList.add("trail");
+    const path=pathTo(origin,selected);
+    if(!path)trail.append(field(t("noPath")));
+    for(const edge of path){
+      const step=row(el("span","muted",(root.dir==="rtl"?"← ":"→ ")+t(edge.label)),badge(edge.r),personLink(edge.id));
+      trail.append(step);
+    }
+    trail.append(button(t("pin"),()=>{origin=selected;go("tree")}));
+    main.append(trail);
+  }
   workspace.append(panel,profile(people.get(selected)));main.append(workspace);
   bar.append(button(t("people")+" · "+people.size,()=>go("people")),el("span","grow"),
     button("−",()=>resize(zoom/1.2),"icon",t("zoom")+" −"),scale,
@@ -341,6 +421,26 @@ function drawTree(){
 function heading(label,n){
   const r=row(el("h2","grow",t(label)),el("span","badge",n));r.classList.add("tagline");main.append(r);
 }
+function batches(container,items,make,limit=36){
+  let cursor=0;
+  const more=button("",()=>{more.remove();append(true)},"more");
+  function append(focus){
+    const start=cursor,stop=Math.min(items.length,cursor+limit);
+    for(;cursor<stop;cursor++){
+      const n=make(items[cursor]);
+      container.append(n);
+      if(focus&&cursor===start){if(n.tabIndex<0)n.tabIndex=-1;n.focus()}
+    }
+    if(cursor<items.length){
+      more.textContent=t("more")+" · "+cursor+" / "+items.length;
+      container.append(more);
+    }
+  }
+  append(false);
+  return index=>{
+    while(cursor<items.length&&cursor<=index){more.remove();append(false)}
+  };
+}
 function drawPeople(){
   heading("people",people.size);
   const input=el("input","find");input.type="search";input.placeholder=t("index");input.setAttribute("aria-label",t("index"));
@@ -349,29 +449,27 @@ function drawPeople(){
   input.oninput=()=>{
     results.replaceChildren();
     const term=input.value.trim().normalize().toLowerCase();
-    for(const p of ordered){
-      if(![name(p.id),p.name,fmt(get(p,"aliases")),fmt(p.aliases)].join(" ").normalize().toLowerCase().includes(term))continue;
+    const found=ordered.filter(p=>[name(p.id),p.name,fmt(get(p,"aliases")),fmt(p.aliases)].join(" ").normalize().toLowerCase().includes(term));
+    batches(results,found,p=>{
       const b=button("",()=>jump(p.id),"tile");b.append(field(name(p.id),"","strong"));
       const subtitle=join(dates(p),fmt(get(p,"aliases")));if(subtitle)b.append(field(subtitle,"","small"));
       if(claims.get(p.id).some(c=>c.review_needed)||relatives.get(p.id).some(x=>x.r.review_needed))b.append(badge({review_needed:true}));
-      results.append(b);
-    }
+      return b;
+    });
     if(!results.childElementCount)results.append(field(t("no")));
   };input.oninput();input.focus({preventScroll:true});
 }
 function drawSources(){
   heading("sources",sources.size);const grid=el("div","grid");
-  for(const s of sources.values()){
+  batches(grid,[...sources.values()],s=>{
     const tile=el("article","tile");tile.append(source(s));
-    const ids=new Set();
-    for(const c of data.claims)if(c.sources?.includes(s.id))ids.add(c.person);
-    for(const r of data.relations)if(r.sources?.includes(s.id)){ids.add(r.a);ids.add(r.b)}
-    for(const id of ids)tile.append(row(personLink(id)));
-    for(const r of [...data.claims,...data.relations]){
-      if(r.review_needed&&r.sources?.includes(s.id))tile.append(row(badge(r),field(get(r,"text")||join(name(r.a),t(r.kind),name(r.b)))));
+    const used=citations.get(s.id);
+    if(used){
+      batches(tile,[...used.people],id=>row(personLink(id)));
+      for(const r of used.warnings)tile.append(row(badge(r),field(get(r,"text")||join(name(r.a),t(r.kind),name(r.b)))));
     }
-    grid.append(tile);
-  }
+    return tile;
+  });
   main.append(grid);
 }
 function dashboard(){
@@ -380,7 +478,7 @@ function dashboard(){
   function column(k,items,title,keys=[]){
     if(!items.length)return;
     const box=el("section","tile");box.append(el("h3","",join(t(k),items.length)));
-    for(const r of items){
+    batches(box,items,r=>{
       const part=el("div","listing");
       if(r.review_needed)part.append(badge(r)," ");
       if(people.has(r.person))part.append(personLink(r.person));
@@ -389,19 +487,19 @@ function dashboard(){
         const v=get(r,key);if(v!=="")textPair(part,key,key==="state"?t(v):v);
       }
       if(r.sources?.length){
-        const d=el("details");d.append(el("summary","",t("sources")),evidence(r));part.append(d);
+        const d=el("details");d.append(el("summary","",t("sources")));lazyEvidence(d,r);part.append(d);
       }
-      box.append(part);
-    }
+      return part;
+    },15);
     grid.append(box);
   }
-  const ranked=data.leads.slice().sort((a,b)=>(b.priority||0)-(a.priority||0));
+  const ranked=data.leads;
   const timeline=data.events.slice().reverse();
   column("leads",ranked,r=>get(r,"title"),["priority","state","reason","next","dependency"]);
   column("changes",data.changes,r=>join(r.date,get(r,"text")));
-  column("events",timeline.slice(0,15),r=>join(get(leads.get(r.lead),"title"),t(r.outcome)),["result"]);
-  column("needsReview",[...data.claims,...data.relations].filter(r=>r.review_needed),
-    r=>get(r,"text")||join(name(r.a),t(r.kind),name(r.b)));
+  column("events",timeline,r=>join(get(leads.get(r.lead),"title"),t(r.outcome)),["result"]);
+  column("needsReview",[...data.leads,...data.claims,...data.relations].filter(r=>r.review_needed),
+    r=>get(r,"title")||get(r,"text")||join(name(r.a),t(r.kind),name(r.b)));
   column("conflicts",[...data.claims,...data.relations].filter(c=>c.conflicts||c.status==="disputed"),
     r=>get(r,"text")||join(name(r.a),t(r.kind),name(r.b)),["conflicts"]);
   column("hypotheses",data.hypotheses,r=>get(r,"title"),["evidence","contrary","next"]);
@@ -469,13 +567,40 @@ function go(to){
   codes.forEach((code,i)=>select.add(new Option(["English","Русский","עברית"][i],code,false,lang===code)));
   select.onchange=()=>{lang=select.value;root.lang=lang;root.dir=lang==="he"?"rtl":"ltr";go(page)};
   tools.append(select,button("◐",()=>root.dataset.theme=root.dataset.theme==="dark"?"light":"dark","icon",t("theme")),
-    button("⎙",()=>window.print(),"icon",t("print")));
+    button("⎙",()=>choosePrint(),"icon",t("printScope")));
   header.append(brand,nav,tools);views[page]();window.scrollTo(0,0);
+}
+function choosePrint(){
+  const dialog=el("dialog","panel"),scope=el("select"),compact=el("input"),label=el("label");
+  scope.setAttribute("aria-label",t("printScope"));
+  for(const key of ["full","person","branch"]){
+    scope.add(new Option(t(key),key,false,key===options.scope));
+  }
+  compact.type="checkbox";compact.checked=options.compact;
+  label.append(compact," "+t("compact"));
+  dialog.append(row(el("h3","grow",t("printScope")),button("×",()=>dialog.close(),"icon")),
+    field(name(selected)||""),scope,label,button(t("printNow"),()=>{
+      options.scope=scope.value;options.compact=compact.checked;
+      dialog.close();window.print();
+    }));
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  doc.body.append(dialog);dialog.showModal();
 }
 const paper=doc.getElementById("paper");
 window.addEventListener("beforeprint",()=>{
   paper.replaceChildren();
-  for(const p of people.values())paper.append(profile(p,true));
+  references.clear();
+  for(const p of printPeople())paper.append(profile(p,true));
+  if(options.scope==="full")for(const id of sources.keys()){
+    if(!references.has(id))references.set(id,"cite-"+(references.size+1));
+  }
+  if(references.size){
+    const appendix=el("section","appendix");appendix.append(el("h2","",t("reference")));
+    for(const [id,key] of references){
+      const item=source(sources.get(id),true);item.id=key;appendix.append(item);
+    }
+    paper.append(appendix);
+  }
   if(!people.size)paper.append(el("p","",doc.title));
 });
 window.addEventListener("afterprint",()=>paper.replaceChildren());

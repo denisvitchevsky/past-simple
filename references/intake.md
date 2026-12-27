@@ -27,6 +27,6 @@ Ask follow-ups only when they change the first investigation. For a migration, a
 
 ## Confirm and begin
 
-Present a short family sketch, remaining uncertainty, exclusions, source permissions, pace, output and first proposed check. Ask for explicit confirmation or correction and wait. Only then confirm the project, register each distinct witness as a source, add people and supported relationships, generate the first private tree, and start archival research. Reopen only affected decisions after a change. Persist a newly requested restriction before further use.
+Present a short family sketch, remaining uncertainty, exclusions, source permissions, pace, output and first proposed check. Ask for explicit confirmation or correction and wait. Only then confirm the project, register each distinct witness as a source, add people and supported relationships, generate the first private tree, and start archival research. Follow [the setup commands](journal.md#begin), grouping initial records into one load. Reopen only affected decisions after a change. Persist a newly requested restriction before further use.
 
 For another relative, draft a short questionnaire focused on events they could know. Invite a free account, then ask how they know and what documents might survive. Avoid disclosing anyone else's sensitive information. The user decides whether to send it. Log any returned account separately with its date, wording and attribution.

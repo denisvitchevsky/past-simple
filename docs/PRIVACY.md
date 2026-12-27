@@ -28,7 +28,9 @@ Use corrections for ordinary research mistakes so previous readings can be recon
 
 Check the original interview, session focus, free text, attachment files, drafts, exports, old backups, logs and synced locations separately. Unstructured references cannot be reliably identified by the program. Do not claim complete erasure. Report residual data and obtain separate approval before removing any other copies.
 
-## Release candidate 2 safeguards
+## Additional safeguards
+
+Resume excerpts and lookup hits can contain private information. Share only the necessary excerpts with authorized reviewers. Use opaque asset keys, recheck permissions and avoid recording search credentials. Print scope never removes private data from HTML.
 
 Sharing checks examine decoded text including quoted names, historical names and aliases of protected people, and relative Research paths. The find command checks past as well as current entries. They cannot infer identity from abbreviations or detect every disclosure. A merge or split revokes both profiles' approvals. A group with any living or unknown member is excluded from sharing. JSON and CSV retain separate records and grouping information. These private files can reveal both identities.
 

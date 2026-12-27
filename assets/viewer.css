@@ -140,3 +140,16 @@ summary::marker {color:var(--pine)}
 .badge.reviewing, .node.reviewing, .atlas button.reviewing {background:var(--sand);color:var(--amber);border:1px dashed currentColor}
 .badge.reviewing::before {content:"! ";font-weight:800}
 .path.reviewing {stroke-dasharray:2 5;stroke-width:2.5}
+.trail {margin-bottom:1rem}
+.trail .row {gap:.35rem}
+.more {grid-column:1 / -1;width:100%;margin-block:.6rem}
+dialog.panel {color:var(--ink);max-width:min(94vw,30rem);padding:1.5rem}
+dialog::backdrop {background:#0f251e60}
+dialog.panel>select,dialog.panel>button,dialog.panel>label {display:block;width:100%;margin-block:1rem}
+@media print {
+ .appendix {break-before:page}
+ .appendix .source {background:none;border-top:1px solid var(--edge);padding-inline:0}
+ .appendix img {max-height:60vh;max-width:100%;object-fit:contain}
+ .citation {white-space:nowrap}
+ dialog {display:none}
+}

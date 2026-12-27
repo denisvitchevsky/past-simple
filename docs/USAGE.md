@@ -16,6 +16,10 @@ You can give approximate answers, skip questions and correct earlier statements.
 
 A direct question can be answered without creating a journal. For archival research the agent needs access to the selected sources. Many hosts can read private files remotely. Read [privacy choices](PRIVACY.md) before supplying documents. A project saved on disk is idle until an agent works on it.
 
+## Picking up a search
+
+Ask the agent to use the [research card](../references/resume.md). For example, “Resume my last open question. Check the alternate spelling in saved transcriptions before searching externally. Show me the strongest contradictory evidence.” The agent can read the confirmed scope excerpt and active task, then request the specific record it needs. If a worker already fetched a permitted image, a second question can reuse that image while preserving its own search history.
+
 ## Manual installation
 
 Extract a trusted copy into a folder named `past-simple` containing `SKILL.md`, `scripts`, `references`, `assets` and the included notices and guides. Keep the tree intact. Use the host’s documented skills directory or pass the absolute path to SKILL.md directly. For Codex an example user-level location is `~/.agents/skills/past-simple/`. If the host has not discovered it, reopen the session or refer to the file directly. See [host notes](../references/hosts.md). The genealogy interview is included. No separate grill-me installation is needed.
@@ -46,7 +50,7 @@ The preflight creates `genealogy-journal/` in the current directory. It reports 
 
 Ask the agent to regenerate the HTML after updating the project. Open `genealogy-journal/reference.html` locally in a modern browser. Keep the private file with its Research folder for linked documents. Use the family view for relatives and evidence, and the research dashboard for unfinished work. Ask for a separate sanitized sharing candidate before distributing any result.
 
-The viewer offers English, Russian and Hebrew interfaces. Record translations must be supplied separately. Preserve original spellings and reading uncertainty. Maps and historical context are opt-in and require relevant data. A location in an old record may have a different modern name. Ask which date and place the agent used. A link in a source can require online access.
+The viewer offers English, Russian and Hebrew interfaces. Record translations must be supplied separately. Preserve original spellings and reading uncertainty. Maps and historical context are opt-in and require relevant data. For a person or a branch, see [print options](EXCHANGE.md#print-options). A location in an old record may have a different modern name. Ask which date and place the agent used. A link in a source can require online access.
 
 ## Backup and recovery
 
@@ -54,7 +58,7 @@ Use [exchange procedures](EXCHANGE.md) for portable backups, restore and format 
 
 - **Routine backup.** Use `backup before-update.zip` with a fresh filename and verify a restore in a new folder. For example, run `restore before-update.zip trial` to create a new trial/ folder with its own genealogy-journal/. Verify the restored project from inside trial/ using check and status. Keep the ZIP private. It contains the database, intake and managed Research files. Preserve originals stored elsewhere separately. Keep at least one verified copy outside the working folder.
 - **Before changing the database.** Use `snapshot` and keep the returned location. Snapshots contain only SQLite data. They cannot recover the interview or scanned documents.
-- **Interrupted work.** Use `status` and inspect open tasks before retrying a command. When the database passes `check`, rebuild derived files with `refresh` and regenerate the HTML. Never infer that a transaction failed from garbled terminal output.
+- **Interrupted work.** Use `resume` and inspect open tasks before retrying a command. When the database passes `check`, rebuild derived files with `refresh` and regenerate the HTML. Never infer that a transaction failed from garbled terminal output.
 - **Missing or changed interview.** Preserve the current files. Restore the agreed INTAKE.md from a matching backup, or reconstruct and reconfirm the scope with the user before any new research. Do not authorize work from a blank draft.
 - **Damaged database.** Stop all workers. Preserve a complete copy of the folder including any SQLite sidecars. Prefer a verified full backup restored separately. For database-only recovery, identify the newest valid snapshot in this project’s genealogy-journal/snapshots/ directory and work in an isolated copy. Run `recover FILE` with the snapshot path. Check `check` and `status`, reconcile newer changes and outstanding work, then regenerate the outputs. Retain the original until the result has been verified. Never delete database sidecars to force a restore.
 - **Moving or updating.** Update the skill only on request. Review the changelog and schema versions, make a verified backup, stage the new skill separately and test an isolated restore first. Follow release-specific migration instructions. Compare record counts, source links, the interview, open leads and a generated HTML file. If unsupported, keep the matching older release. A legacy JSON journal requires a reviewed import into a new project. Do not initialize over it.

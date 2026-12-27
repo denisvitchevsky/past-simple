@@ -26,7 +26,7 @@ Store attested names separately from generated search terms. Preserve original c
 
 Use the least expensive permitted route that preserves the evidence needed. Follow the user’s requested tools and the host’s access rules first.
 
-1. Check local search history, coverage for this specific question, stored text, permitted downloads and cached transcriptions. Reuse one download across questions. Verify the edition and date before relying on a cache.
+1. Check local search history, coverage for this specific question, stored text, permitted downloads and cached transcriptions. Follow [the acquisition protocol](retrieval.md#coordinate-acquisition) to reuse permitted downloads across questions. Verify the edition and date before relying on a cache.
 2. Prefer authorized connectors, official search APIs and targeted public indexes. Select only useful fields and bounded result pages. Narrow by archive, date, script and jurisdiction before broadening. Do not use an undocumented endpoint to skip a site's access requirements.
 3. When allowed, retrieve the relevant public file directly. Extract and filter text locally, keeping locators, headers, pagination and original names. Send only candidate rows and necessary context to the model. Use local OCR for image-only material if suitable.
 4. Use a browser when requested, when a permitted authenticated or interactive viewer is necessary, when a direct route gives incomplete evidence, or when visual verification requires it. Prefer specific elements, page ranges and legible crops over repeated full-page snapshots. Stop repeating a failing route and record the obstacle.

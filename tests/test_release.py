@@ -266,7 +266,7 @@ class Release(unittest.TestCase):
         rev=self.get('tasks',t)['_rev']
         self.call('record',t,'-',obj=dict(o,task_rev=rev),ok=False)
         self.call('record',t,'-',obj=dict(o,task_rev=rev,result='another batch'))
-        self.assertEqual(self.get('leads','A')['dry'],2)
+        self.assertEqual(self.get('leads','A')['dry'],1)
 
     def test_recover_version_mismatch(self):
         self.marriage()

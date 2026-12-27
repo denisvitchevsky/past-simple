@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.3 · 27 December 2026
+
+Local candidate for verification. Back up the private journal before upgrading. Publication remains pending. Schema 2 is unchanged. On a restored RC2 copy run `refresh --recount` once to recompute earlier checkpoint streaks by completed search. Inspect open tickets before resuming.
+
+- Begin with a short research card and load specialist instructions as needed. Resume from a bounded view of scope, outstanding work, open asset claims and review warnings. QUEUE.json uses IDs for ready membership.
+- Page through local matches by term with original excerpts, exact counts and optional accent suggestions. Use compact coverage ranges, batched reservations and completions, and one retrieval owner per archive item.
+- Count inconclusive completed searches separately from intermediate checkpoints. Reassess long tasks without dropping observations. Review affected leads before resuming.
+- Focus private printouts on one person or a descendant branch. Print scope does not redact private data.
+
 ## 0.1.0-rc.2 · 27 December 2026
 
 Private candidate for adversarial retesting. Same SQLite schema and viewer format. Publication pending.

@@ -38,6 +38,7 @@ def args():
     p=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     commands=p.add_subparsers(dest='cmd',required=True)
     for name,fields in {
+        'resume':'','begin':'lead file','complete':'ticket file','asset':'ticket file',
         'confirm':'','start':'','finish':'','status':'','refresh':'','audit':'','check':'',
         'snapshot':'','recover':'file','migrate':'','history':'type id','put':'type file',
         'load':'file','get':'type','lookup':'file','find':'term','next':'','merge':'id into','split':'id',
@@ -54,19 +55,34 @@ def args():
             sub.add_argument('--mode',choices=['guided','independent','persistent'],default='independent')
             sub.add_argument('--deadline')
             sub.add_argument('--focus')
-        if name in ('reserve','claim','release','review','progress','record'):
+        if name in ('begin','complete','asset','reserve','claim','release','review','progress','record'):
             sub.add_argument('--worker',default='main')
+        if name=='refresh':
+            sub.add_argument('--recount',action='store_true')
+        if name=='resume':
+            sub.add_argument('--limit',type=int,default=5)
+            sub.add_argument('--queries',action='store_true')
+        if name=='audit':
+            sub.add_argument('--limit',type=int)
         if name=='import':
             sub.add_argument('--allow-overlap',action='store_true')
         if name=='get':
             sub.add_argument('id',nargs='?')
+            sub.add_argument('--recent',action='store_true')
+            sub.add_argument('--lead')
+            sub.add_argument('--state')
             sub.add_argument('--limit',type=int,default=20)
         if name=='redact':
             sub.add_argument('--confirm',action='store_true')
         if name=='coverage':
+            sub.add_argument('--runs',action='store_true')
             sub.add_argument('--side',choices=['front','back','page'],default='page')
-        if name=='html':
+        if name in ('html','export'):
+            sub.add_argument('--focus')
+            sub.add_argument('--scope',choices=['full','person','branch'],default='full')
+            sub.add_argument('--compact',action='store_true')
             sub.add_argument('--lang',default='en',choices=['en','ru','he'])
+        if name=='html':
             for flag in ('maps','context','public'):
                 sub.add_argument('--'+flag,action='store_true')
     return p.parse_args()
@@ -78,7 +94,7 @@ def handoff(j):
     tasks=[t for t in j.all('tasks') if t['state']=='open']
     active_leads=[x['id'] for x in j.all('leads') if x['state']=='active']
     return dict(confirmed=j.confirmed(),session=active,active_leads=active_leads,
-                pending=[{k:v for k,v in t.items() if k not in ('query','repeat')} for t in tasks],
+                pending=[{k:v for k,v in t.items() if k not in ('query','repeat','begin')} for t in tasks],
                 next=[x['id'] for x in queued[:10]],ready=len(queued))
 
 
@@ -90,8 +106,8 @@ def refresh(j):
         lines=['# Past Simple · private handoff','','Read INTAKE.md before continuing.',
                'Check pending work before repeating any search. See QUEUE.json for next actions.',
                '','```json',json.dumps(view,ensure_ascii=False,indent=2).replace(chr(96),'\\u0060'),'```',
-               '', 'Run status using the installed skill’s scripts/work.py from the project folder.']
-        atomic(safe(j.root,'QUEUE.json'),encode(dict(ready=ranked(j),leads=j.all('leads'))))
+               '', 'Run resume using the installed skill’s scripts/work.py from the project folder.']
+        atomic(safe(j.root,'QUEUE.json'),encode(dict(ready=[x['id'] for x in ranked(j)],leads=j.all('leads'))))
         atomic(safe(j.root,'HANDOFF.md'),'\n'.join(lines)+'\n')
 
 
@@ -182,12 +198,18 @@ def html(j,a):
                 'Mismatch with current sanitized build. Regenerate and review.')
         return 'Automated checks passed. Review names, free text and permissions manually before sharing.'
     if a.public:
+        require(not a.focus and not a.compact and a.scope=='full','Use default display options for public copies')
         require(not a.maps,'No location coordinates in public copies.')
         page=public_page(data,a.lang,a.context)
     else:
         data['changes']=[dict(id=str(seq),text=f'{kind} · {i}',date=date) for seq,kind,i,date in
             j.db.execute('SELECT seq,kind,id,stamp FROM versions ORDER BY seq DESC LIMIT 25')]
-        page=render.build(projection(data),a.lang,a.maps,a.context)
+        order={row['id']:i for i,row in enumerate(ranked(j))}
+        for lead in data['leads']:
+            if lead.get('dry',0)>=3 or lead['state']=='review':
+                lead['review_needed']=True
+        data['leads'].sort(key=lambda row:order.get(row['id'],len(order)))
+        page=render.build(projection(data),a.lang,a.maps,a.context,focus=a.focus,scope=a.scope,compact=a.compact)
     path=safe(j.root,'sharing-candidate.html' if a.public else 'reference.html')
     atomic(path,page)
     return str(path)+(' • Human review required before sharing.' if a.public else '')
@@ -269,6 +291,16 @@ def redaction(j,a):
 
 def command(j,a):
     cmd=a.cmd
+    if cmd in ('resume','begin','complete','asset'):
+        import workflow
+        if cmd=='resume':
+            return workflow.resume(j,a.limit,a.queries)
+        obj=json.loads(read(a.file))
+        if cmd=='begin':
+            return workflow.begin(j,a.lead,a.worker,obj)
+        if cmd=='complete':
+            return workflow.complete(j,a.ticket,a.worker,obj,load)
+        return workflow.asset(j,a.ticket,a.worker,obj)
     if cmd=='confirm':
         text=j.intake().read_text(encoding='utf8').strip()
         from preflight import DRAFT
@@ -300,12 +332,24 @@ def command(j,a):
                 j.save('leads',lead)
         j.db.execute('UPDATE runs SET ended=? WHERE ended IS NULL',(stamp(),))
         return 'Session closed'
+    if cmd=='refresh' and a.recount:
+        from research import recount
+        for lead in j.all('leads'):
+            if lead.get('dry'):
+                prior=lead['dry']
+                recount(j,lead)
+                if prior!=lead['dry']:
+                    j.save('leads',lead)
     if cmd in ('refresh','status'):
         return handoff(j)
     if cmd=='next':
         return ranked(j)[:10]
     if cmd=='audit':
-        return audit(projection(j.data()))
+        issues=audit(projection(j.data()))
+        if a.limit is None:
+            return issues
+        require(a.limit>0,'Limit must be positive')
+        return dict(count=len(issues),issues=issues[:a.limit])
     if cmd=='check':
         validate_db(j.db)
         for k in ('sources','people'):
@@ -321,6 +365,12 @@ def command(j,a):
         if a.id:
             return j.one(a.type,a.id)
         rows=j.all(a.type)
+        if a.lead:
+            rows=[r for r in rows if r.get('lead')==a.lead]
+        if a.state:
+            rows=[r for r in rows if r.get('state')==a.state]
+        if a.recent:
+            rows.reverse()
         if len(rows)>a.limit:
             print(f'Showing {a.limit} of {len(rows)}. Increase --limit.',file=sys.stderr)
         return rows[:a.limit]
@@ -345,6 +395,9 @@ def command(j,a):
             print(f'Showing 100 of {len(rows)}. Narrow the term.',file=sys.stderr)
         return rows[:100]
     if cmd=='coverage':
+        if a.runs:
+            from research import coverage_runs
+            return coverage_runs(j,(a.lead,a.source,a.side))
         return coverage(j,(a.lead,a.source,a.side))
     if cmd in ('progress','record'):
         return settle(j,a.ticket,json.loads(read(a.file)),cmd=='record',a.worker)
@@ -358,7 +411,9 @@ def command(j,a):
         if a.format in ('pdf','gedcom'):
             data=projection(data)
         if a.format=='pdf':
-            return exchange.export_data(data,a.format,output_file(a.file),render.build(data))
+            return exchange.export_data(data,a.format,output_file(a.file),
+                render.build(data,a.lang,focus=a.focus,scope=a.scope,compact=a.compact))
+        require(not a.focus and not a.compact and a.scope=='full' and a.lang=='en','Display options require PDF')
         return exchange.export_data(data,a.format,output_file(a.file))
     if cmd!='release':
         j.require_active()
@@ -387,7 +442,7 @@ def command(j,a):
     lead=j.one('leads',a.lead)
     pending=any(t['lead']==a.lead and t['state']=='open' for t in j.all('tasks'))
     if cmd=='claim':
-        require(lead['state']=='ready','Already claimed or unavailable')
+        require(lead['state']=='ready' and not lead.get('review_needed') and lead.get('dry',0)<3,'Already claimed, awaiting review or unavailable')
         lead.update(state='active',worker=identifier(a.worker))
     elif cmd=='release':
         require(not pending and lead.get('worker')==a.worker,'Wrong owner or unsettled task')
@@ -397,7 +452,9 @@ def command(j,a):
         why=read(a.file).strip()
         require(why and not pending,'Settle first and provide review rationale')
         last=next((o['id'] for o in reversed(j.all('events')) if o['lead']==a.lead),None)
-        lead.update(dry=0,reason=why,review_through=last)
+        lead.update(dry=0,reason=why,review_through=last,review_needed=False)
+        if lead['state']=='review':
+            lead['state']='ready'
     elif cmd=='reopen':
         require(lead.get('state') not in ('active','ready'),'Already active or ready')
         reopen(j,lead,'Explicitly reopened')
@@ -453,7 +510,7 @@ def main():
                     path.unlink()
                 except OSError:
                     print('Records removed. Manual cleanup required for '+path.name,file=sys.stderr)
-        if a.cmd not in ('get','next','lookup','find','audit','status','history','check','coverage','share-check','export','html'):
+        if a.cmd not in ('resume','asset','get','next','lookup','find','audit','status','history','check','coverage','share-check','export','html'):
             try:
                 refresh(j)
                 if a.cmd in ('start','finish') or hasattr(a,'purge'):

@@ -1,6 +1,8 @@
 """Genealogical evidence rules and resumable, question-scoped archive searches."""
 from collections import defaultdict, deque
 import re
+import sys
+import json
 from store import KINDS, digest, encode, identifier, references, require, safe, stamp, uid
 
 STATUS = 'documented established probable possible testimony disputed excluded'.split()
@@ -194,12 +196,29 @@ def coverage(j,who):
     return seen
 
 
-def reserve(j,lead,obj,worker):
+def coverage_runs(j,who):
+    latest={}
+    for event in j.all('events'):
+        if key(event)==who and 'start' in event:
+            for n in positions(event):
+                latest[n]=event
+    runs=[]
+    for n,event in sorted(latest.items()):
+        if runs and runs[-1]['event']==event['id'] and n==runs[-1]['end']+event['step']:
+            runs[-1]['end']=n
+        else:
+            runs.append(dict(start=n,end=n,step=event['step'],side=event['side'],
+                             outcome=event['outcome'],event=event['id'],corrected=bool(event.get('corrected'))))
+    return runs
+
+
+def reserve(j,lead,obj,worker,proof=None):
     j.require_active()
     required(obj,'query')
     if 'repeat' in obj:
         required(obj,'repeat')
     require(lead['state']=='active' and lead.get('worker')==worker,'Claim lead with this worker first')
+    require(not lead.get('review_needed'),'Recheck flagged lead before reserving')
     require(lead.get('dry',0)<3,'Review after three inconclusive searches')
     t=dict(id=uid(),lead=lead['id'],query=obj['query'],worker=worker,state='open',started=stamp(),repeat=obj.get('repeat',''))
     if any(k in obj for k in ('source','side','start','end','step')):
@@ -209,12 +228,21 @@ def reserve(j,lead,obj,worker):
                 0<=t['start']<=t['end']<=10**9 and t['end']-t['start']<=100000 and t['step']>0 and t['end'] in positions(t),'Invalid inclusive range')
         seen=coverage(j,key(t))
         require(not any(p in seen for p in positions(t)) or str(t['repeat']).strip(), 'Give repeat reason for previously observed range')
+    hints=set()
     for prior in j.all('tasks'):
         if prior['lead']!=t['lead']:
+            if len(hints)<5 and (('source' in t and t['source']==prior.get('source') and
+                    t['side']==prior['side'] and max(t['start'],prior['start'])<=min(t['end'],prior['end']))
+                    or ('source' not in t and t['query']==prior['query'])):
+                hints.add(prior['lead'])
             continue
         require(prior['state']!='open','Settle the existing task first')
         if 'start' not in t and ' '.join(t['query'].casefold().split())==' '.join(prior['query'].casefold().split()):
             require(str(t['repeat']).strip(),'Explain repeated query')
+    if hints:
+        print('Possible shared material on leads',','.join(sorted(hints)),'. Check assets independently.',file=sys.stderr)
+    if proof:
+        t['begin']=proof
     j.save('tasks',t)
     return t['id']
 
@@ -248,10 +276,12 @@ def settle(j,ticket,obj,final,worker="main"):
         require(not any(prior['ticket']==ticket and all(prior.get(f)==e.get(f) for f in ('result','sources','outcome'))
                         for prior in j.all('events')), 'Duplicate checkpoint. Use a distinct result or cancel the remainder.')
     task['checkpoint']=e['id']
+    task['checkpoints']=task.get('checkpoints',0)+1
     if final:
+        require(not any(json.loads(v).get('owner')==ticket for (v,) in
+                        j.db.execute("SELECT value FROM meta WHERE key LIKE 'asset:%' AND value LIKE ?",('%'+ticket+'%',))),
+                'Register or abandon pending material first')
         task.update(state='closed',ended=stamp())
-    if e['outcome']!='cancelled':
-        lead['dry']=0 if e['outcome'] in ('evidence','candidate') else lead.get('dry',0)+1
     if 'start' in e:
         for prev in j.all('events'):
             if 'start' in prev and key(prev)==key(e) and prev['outcome']!=e['outcome'] and any(x in positions(prev) for x in positions(e)):
@@ -260,8 +290,11 @@ def settle(j,ticket,obj,final,worker="main"):
                 lead['review_needed']=True
     j.save('events',e)
     j.save('tasks',task)
+    if final:
+        recount(j,lead)
     j.save('leads',lead)
-    return dict(event=e['id'],_rev=e['_rev'],task_rev=task['_rev'],dependency='events:'+e['id'],state=task['state'],first_remaining=task.get('cursor'),review=lead.get('dry',0)>=3)
+    return dict(event=e['id'],_rev=e['_rev'],task_rev=task['_rev'],dependency='events:'+e['id'],state=task['state'],first_remaining=task.get('cursor'),review=lead.get('dry',0)>=3 or bool(lead.get('review_needed')),
+                reassess=not final and task['checkpoints']>=3)
 
 
 def correct(j,i,obj):
@@ -274,28 +307,34 @@ def correct(j,i,obj):
     j.save('events',e)
     invalidate(j,'events',i)
     lead=j.one('leads',e['lead'])
-    # Recompute the effective streak in observation order, across corrections
-    # but never across a completed manual review.
-    dry=0
-    for event in reversed(j.all('events')):
-        if event['lead']!=e['lead']:
-            continue
-        if event['id']==lead.get('review_through') or event['outcome'] in ('candidate','evidence'):
-            break
-        if event['outcome']!='cancelled':
-            dry+=1
-    lead['dry']=dry
+    recount(j,lead)
     if lead['state'] in ('resolved','exhausted'):
         reopen(j,lead,'Recheck corrected observation '+i)
     else:
         j.save('leads',lead)
 
 
+def recount(j,lead):
+    closed={t['id'] for t in j.all('tasks') if t['lead']==lead['id'] and t['state']=='closed'}
+    outcomes=defaultdict(set)
+    for event in j.all('events'):
+        if event['lead']!=lead['id']:
+            continue
+        if event['id']==lead.get('review_through'):
+            outcomes.clear()
+        elif event['ticket'] in closed and event['outcome']!='cancelled':
+            outcomes[event['ticket']].add(event['outcome'])
+    dry=0
+    for values in outcomes.values():
+        dry=0 if values & {'candidate','evidence'} else dry+1
+    lead['dry']=dry
+
+
 def ranked(j):
     scores={'value':2,'discrimination':2,'accessibility':1,'reliability':1,'effort':-1}
     rows=[]
     for lead in j.all('leads'):
-        if lead['state']!='ready':
+        if lead['state']!='ready' or lead.get('dry',0)>=3 or lead.get('review_needed'):
             continue
         vals=lead.get('scores',{})
         if not isinstance(vals,dict):

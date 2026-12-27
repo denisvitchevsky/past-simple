@@ -28,6 +28,7 @@ Research quality depends on the sources and tools available. An AI reading can b
 ## Guides
 
 - [Five-minute start, installation and recovery](docs/USAGE.md)
+- [Resume a search](references/resume.md) and [reuse local evidence](references/retrieval.md)
 - [Research methods](references/research.md) and [host options](references/hosts.md)
 - [Responsible archive requests](references/archive-requests.md)
 - [Journal reference](references/journal.md) and [exchange guide](docs/EXCHANGE.md)

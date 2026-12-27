@@ -4,7 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -120,12 +120,86 @@ class ViewerTest(unittest.TestCase):
         html = render.build({"people": [dict(name=raw, id="P")]})
         self.assertNotIn(raw, html)
         self.assertEqual(payload(html)["people"][0]["name"], raw)
-        self.assertEqual(html.count("</script>"), 2)
+        self.assertEqual(html.count("</script>"), 3)
         for name in ("style", "script"):
             content = html.split("<"+name+">")[1].split("</"+name+">")[0]
             digest = base64.b64encode(hashlib.sha256(content.encode()).digest()).decode()
             self.assertIn(name + "-src 'sha256-" + digest + "'", html)
         self.assertIn("default-src 'none'", html)
+
+    def test_view_settings(self):
+        html = render.build(fixture(), focus="P2", scope="branch", compact=True)
+        settings = json.loads(html.split('<script id="view-settings" type="application/json">')[1].split('</script>')[0])
+        self.assertEqual(settings, {"focus": "P2", "scope": "branch", "compact": True})
+        self.assertEqual(len(payload(html)["people"]), 4)  # scope only changes printing
+        with self.assertRaises(ValueError):
+            render.build(fixture(), focus="P2", public=True)
+        with self.assertRaises(ValueError):
+            render.build(fixture(), scope="other")
+
+    @unittest.skipUnless(shutil.which("node"), "Node required for offline DOM stub")
+    def test_script_offline(self):
+        # Execute the real viewer with inert, in-memory elements. No browser,
+        # file access, external URLs, print process or PDF renderer is involved.
+        html = render.build(fixture(), focus="P2", scope="branch")
+        script = html.split("<script>")[1].split("</script>")[0]
+        stub = r"""
+const assert=require("node:assert/strict");
+class Element {
+  constructor(tag){this.tag=tag;this.events={};this.children=[];this.style={};this.dataset={}}
+  append(...kids){this.children.push(...kids)}
+  addEventListener(k,fn){this.events[k]=fn}
+  replaceChildren(...kids){this.children=kids}
+  remove(){}
+  scrollIntoView(){}
+  get lastChild(){return this.children.at(-1)}
+  setAttribute(k,v){this[k]=v}
+  *walk(){yield this;for(const kid of this.children)if(kid instanceof Element)yield* kid.walk()}
+  count(tag){return [...this.walk()].filter(n=>n.tag===tag).length}
+  has(text){return [...this.walk()].some(n=>n.textContent===text)}
+}
+const window=new Element(),paper=new Element(),matchMedia=()=>({matches:false});
+const document={documentElement:{lang:"en",dataset:{}},body:new Element(),querySelector:()=>new Element(),
+  createElement:t=>new Element(t),getElementById:k=>k==="paper"?paper:{textContent:JSON.stringify(inputs[k])}};
+"""
+        checks = r"""
+assert.equal(selected,"P2");
+assert.deepEqual([...citations.get("S1").people],["P1","P2","P3","P4"]);
+assert.equal(pathTo("P1","P4"),null);
+assert.deepEqual(pathTo("P1","P3").map(x=>x.label),["child","adopted"]);
+assert.equal(confirmed(pathTo("P1","P3")[0].r),false);
+const closed=detail(data.claims[0],"Test",false);
+assert.equal(closed.has("PrivateTranscription"),false);
+closed.open=true;closed.events.toggle();closed.events.toggle();
+assert.equal(closed.has("PrivateTranscription"),true);
+assert.equal([...closed.walk()].filter(n=>n.className==="source").length,1);
+const box=new Element();batches(box,Array(250).fill(1),()=>new Element("item"));
+assert.equal(box.count("item"),36);
+for(let n=0;n<120;n++)claims.get("P1").push({person:"P1",status:"documented",text:"entry"+n,date:"1870",sources:["S1"]});
+const prof=profile(people.get("P1"));
+assert(!prof.has("Birth entry"));
+[...prof.walk()].find(b=>b.tag==="button"&&b.textContent?.includes("[S1]")).onclick();
+assert(prof.has("Birth entry")&&prof.has("PrivateTranscription"));
+for(const [scope,count] of [["branch",2],["person",1],["full",4]]){
+  options.scope=scope;window.events.beforeprint();
+  assert.equal(paper.count("article"),count);
+  const nodes=[...paper.walk()];
+  assert.equal(nodes.filter(n=>n.textContent==="PrivateTranscription").length,1);
+  assert(nodes.filter(n=>n.className==="citation").length>0);
+  for(const c of nodes.filter(n=>n.className==="citation")){
+    assert.equal(nodes.filter(n=>n.id===c.href.slice(1)).length,1)
+  }
+  window.events.afterprint();assert.equal(paper.children.length,0);
+}
+options.compact=true;lang="he";window.events.beforeprint();
+assert(!paper.has("PrivateTranscription"));assert(paper.has("נספח מקורות"));
+assert(paper.has("נדרשת בדיקה"));assert.equal(paper.count("img"),0);
+"""
+        inputs = {"family-data": payload(html), "view-settings": {"focus": "P2", "scope": "branch"}}
+        code = "const inputs=" + json.dumps(inputs) + ";\n" + stub + script.replace('\ngo("tree");\n})();', checks+'\n})();')
+        self.assertIn(checks, code)
+        proc = subprocess.run(["node", "-"], input=code.encode(), capture_output=True, timeout=12)
+        self.assertEqual(proc.returncode, 0, proc.stderr[:1000])
 
     @unittest.skipUnless(os.environ.get("VIEWER_CHROME"), "set VIEWER_CHROME to a Chromium executable")
     def test_offline_browser(self):
@@ -184,6 +258,9 @@ class ViewerTest(unittest.TestCase):
     expect(one(".node.reviewing .relation").textContent.includes(label),"tree");
     expect(one(".path.reviewing title").textContent.includes(label),"connector");
     expect(!one(".profile>.row .text"),"stale birth");
+    const first=one(".profile details");
+    expect(!one(".profile .source"),"closed details use lazy evidence");
+    first.open=true;first.dispatchEvent(new Event("toggle"));
     expect(one(".source a").getAttribute("href")==="Research/a.txt","document link");
     expect(decodeURIComponent(one("img.avatar").getAttribute("src"))==="Research/ภาพ portrait.png","photo");
     tab(1);expect(one("#results .reviewing"),"index");
