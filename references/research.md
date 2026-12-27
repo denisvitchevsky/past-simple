@@ -20,6 +20,8 @@ Rank leads by the user's priorities, ability to distinguish hypotheses, likeliho
 
 Keep one guide note per jurisdiction or migration path. Identify the authority at the event date, historical and modern place names, changed boundaries, likely languages, calendars, civil registration rules, record custodians, alternative community records and relevant access conditions. Cite the evidence for specialized conventions. Avoid inferring religion, ethnicity or nationality solely from a name. Use dated archival finding aids before guessing which volumes survive.
 
+A relative may be known only by a nickname. Search both directions, from a formal name to familiar forms and from the remembered name to plausible formal names. Consider the language, community and period. For example, search for Kit as written before trying possible expansions. Compare parents, addresses, dates or witnesses. Keep a family-reported nickname as attributed testimony, and cite records for documented aliases. A possible expansion belongs in search notes until independently supported. Never merge people on a nickname alone.
+
 Store attested names separately from generated search terms. Preserve original characters, order and accents. Try appropriate maiden and married surnames, case and gender forms, patronymics, religious or secular names, diminutives, migration adaptations, transliterations, spelling reforms, handwriting and OCR confusions. Record the reason, query, collection, filters and date for each useful variant. Revisit affected leads when a variant becomes known. Expand through witnesses, colleagues, neighbors, travel companions and collateral descendants only within scope. Stop expanding when it no longer addresses the question.
 
 ## Choose a retrieval route

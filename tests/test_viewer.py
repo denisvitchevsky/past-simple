@@ -149,6 +149,9 @@ class ViewerTest(unittest.TestCase):
         # file access, external URLs, print process or PDF renderer is involved.
         data = fixture()
         data["historyKey"] = "demo"
+        data["leads"][0]["assessment"]=dict(scope='question',reopen_when='Private trigger',
+            avenues=dict(names=dict(status='searched',reason='Checked name forms',nicknames='Kit',events=['E'])))
+        data["events"]=[dict(id='E',lead='L1',outcome='no-match',result='No entry in index')]
         for seq, r in enumerate([data["people"][0], data["sources"][0], data["claims"][0]], 1):
             r["history"] = {"added": dict(seq=seq, when="2026-01-23T11:00:00Z", session=2)}
         data["claims"][0]["history"]["updated"] = dict(seq=4, when="2026-01-24T12:00:00Z",
@@ -157,6 +160,7 @@ class ViewerTest(unittest.TestCase):
         shared = payload(render.build(data, public=True))
         self.assertNotIn("historyKey", shared)
         self.assertNotIn("Second witness", json.dumps(shared))
+        self.assertNotIn("Private trigger", json.dumps(shared))
         script = html.split("<script>")[1].split("</script>")[0]
         stub = r"""
 const assert=require("node:assert/strict");
@@ -239,6 +243,10 @@ const oldZoom=zoom;
 assert(findClass("modeSwitch").has("Research"));
 findClass("modeSwitch").onclick();
 assert.equal(page,"research");
+assert(main.has("Search checklist"));
+assert(main.has("Checked name forms"));
+assert(main.has("Kit"));
+assert(main.has("Private trigger"));
 assert([...main.walk()].some(n=>n.href==="evidence.html"));
 assert.equal(findClass("modeSwitch").textContent,"Family tree");
 findClass("modeSwitch").onclick();

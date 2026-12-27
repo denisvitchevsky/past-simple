@@ -10,7 +10,7 @@ FIELDS = {
     "sources": "title kind locator url path accessed transcription translation origin",
     "claims": "person text status sources reasoning date place lat lon approximate jurisdiction modern_place boundary kind conflicts",
     "relations": "a b kind status sources reasoning conflicts",
-    "leads": "title next state priority dependency sources reason person",
+    "leads": "title next state priority dependency sources reason person assessment",
     "hypotheses": "title lead evidence contrary next",
     "archives": "title years gaps access jurisdiction languages",
     "events": "lead source side start end step outcome result sources",

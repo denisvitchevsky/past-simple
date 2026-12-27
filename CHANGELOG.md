@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.15 · 27 December 2026
+
+Separate a retired search strategy from an exhausted question. Require a cited six-part assessment, including a nickname check for name searches, and a reopening condition. Checklists appear in the private Research view. Existing schema 2 journals need no migration. Reopen and assess legacy exhausted leads before relying on them. Plain review no longer resets the inconclusive streak. Upgrade all workers before continuing a project.
+
 ## 0.1.0-rc.14 · 27 December 2026
 
 First packaged GitHub prerelease. Add illustrated setup, a pinned installation path, FAQ, security policy and privacy checks for issue reports. The viewer and journal are unchanged from RC13. Schema 2 requires no migration from RC13.

@@ -179,7 +179,7 @@ class Release(unittest.TestCase):
         self.call('claim','A')
         t=self.call('reserve','A','-',obj=dict(query='search'))
         e=json.loads(self.call('record',t,'-',obj=dict(outcome='other',result='done')))
-        self.call('review','A','-',obj='try a different register')
+        test_core.Case.pivot(self)
         self.call('correct',e['event'],'-',obj=dict(_rev=e['_rev'],outcome='no-match',result='done',change_reason='new reading'))
         self.assertEqual(self.get('leads','A')['dry'],0)
 

@@ -781,6 +781,8 @@ def import_data(fmt, src_path):
                   and re.fullmatch(r"[A-Za-z0-9_.-]{1,120}", row["id"]), "Invalid record ID")
             # Disclosure consent belongs to the destination project.
             row.pop("public", None)
-            if kind == "leads" and row.get("state") == "active":
-                row.update(state="review", worker="", dry=0)
+            if kind == "leads":
+                row.pop("assessment",None)
+                if row.get("state") in ("active","exhausted"):
+                    row.update(state="review", worker="", dry=0)
     return data

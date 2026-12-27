@@ -12,7 +12,7 @@ import unicodedata
 
 from store import (Journal, KINDS, atomic, digest, encode, identifier, init, recover,
                    require, safe, stamp, uid, validate_db, references, validate_links)
-from research import (propagate_review, audit, correct, coverage, invalidate, merge, projection, put,
+from research import (needs_review, propagate_review, audit, correct, coverage, invalidate, merge, projection, put,
                       ranked, reopen, required, reserve, settle)
 
 BASE=Path.cwd().resolve()
@@ -42,7 +42,7 @@ def args():
         'preserve':'file','draft':'file','confirm':'','start':'','finish':'','status':'','refresh':'','audit':'','check':'',
         'snapshot':'','recover':'file','migrate':'','history':'type id','put':'type file',
         'load':'file','get':'type','lookup':'file','find':'term','next':'','merge':'id into','split':'id',
-        'redact':'type id','claim':'lead','release':'lead','review':'lead file',
+        'redact':'type id','claim':'lead','release':'lead','review':'lead file','assess':'lead file',
         'reserve':'lead file','progress':'ticket file','record':'ticket file',
         'correct':'id file','coverage':'lead source','reopen':'lead','html':'',
         'share-check':'file','export':'format file','import':'format file','backup':'file',
@@ -57,7 +57,7 @@ def args():
             sub.add_argument('--mode',choices=['guided','independent','persistent'],default='independent')
             sub.add_argument('--deadline')
             sub.add_argument('--focus')
-        if name in ('begin','complete','asset','reserve','claim','release','review','progress','record'):
+        if name in ('begin','complete','asset','reserve','claim','release','review','assess','progress','record'):
             sub.add_argument('--worker',default='main')
         if name=='refresh':
             sub.add_argument('--recount',action='store_true')
@@ -251,7 +251,7 @@ def html(j,a):
             j.db.execute('SELECT seq,kind,id,stamp FROM versions ORDER BY seq DESC LIMIT 25')]
         order={row['id']:i for i,row in enumerate(ranked(j))}
         for lead in data['leads']:
-            if lead.get('dry',0)>=3 or lead['state']=='review':
+            if needs_review(lead):
                 lead['review_needed']=True
         data['leads'].sort(key=lambda row:order.get(row['id'],len(order)))
         from media import enrich
@@ -531,12 +531,16 @@ def command(j,a):
     elif cmd=='release':
         require(not pending and lead.get('worker')==a.worker,'Wrong owner or unsettled task')
         lead.update(state='ready',worker='')
+    elif cmd=='assess':
+        from assessment import assess
+        return assess(j,lead,json.loads(read(a.file)),a.worker)
     elif cmd=='review':
         require(lead.get('state')!='active' or lead.get('worker')==a.worker,'Review requires current owner')
         why=read(a.file).strip()
         require(why and not pending,'Settle first and provide review rationale')
-        last=next((o['id'] for o in reversed(j.all('events')) if o['lead']==a.lead),None)
-        lead.update(dry=0,reason=why,review_through=last,review_needed=False)
+        require(lead.get('review_needed') or lead['state']=='review',
+                'Use assess for a change of strategy. Review only clears evidence flags.')
+        lead.update(reason=why,review_needed=False)
         if lead['state']=='review':
             lead['state']='ready'
     elif cmd=='reopen':

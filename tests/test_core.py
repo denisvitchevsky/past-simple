@@ -45,6 +45,12 @@ class Case(unittest.TestCase):
             archives=[dict(id=i,title='Test') for i in ('Vol','vol')],
             sources=[dict(id='S',title='Register',kind='original',locator='folio 1')]))
 
+    def pivot(self, label='Check a different register'):
+        lead=json.loads(self.call('get','leads','A'))
+        return self.call('assess','A','-',obj=dict(_rev=lead['_rev'],scope='strategy',
+            strategy='Surname index',reason='The index omits spouses',next=label,
+            reopen_when='The missing index supplement becomes available'))
+
     def test_resume(self):
         self.call('start','--user-ready',ok=False)
         self.start()
@@ -82,7 +88,8 @@ class Case(unittest.TestCase):
             t=self.call('reserve','A','-',obj=dict(query=str(i)))
             self.call('record',t,'-',obj=dict(outcome='no-match',result='range empty'))
         self.call('reserve','A','-',obj=dict(query='new'),ok=False)
-        self.call('review','A','-',obj='Try a different jurisdiction')
+        self.call('review','A','-',obj='Try a different jurisdiction',ok=False)
+        self.pivot()
         self.call('reserve','A','-',obj=dict(query='new'))
 
     def test_concurrent(self):
@@ -96,7 +103,7 @@ class Case(unittest.TestCase):
     def test_history_merge(self):
         self.seed()
         self.call('put','relations','-',obj=dict(id='R',a='P',b='Q',kind='parent',status='possible',reasoning='test'),ok=False)
-        self.call('put','leads','-',obj=dict(id='A',_rev=json.loads(self.call('get','leads','A'))['_rev'],title='test',next='verify',state='exhausted',reason='done',person='P'))
+        self.call('put','leads','-',obj=dict(id='A',_rev=json.loads(self.call('get','leads','A'))['_rev'],title='test',next='verify',state='resolved',sources=['S'],reason='done',person='P'))
         self.call('put','people','-',obj=dict(id='P',_rev=json.loads(self.call('get','people','P'))['_rev'],name='טסט',aliases=['別名'],change_reason='cross-reference'))
         self.assertEqual(json.loads(self.call('get','leads','A'))['state'],'ready')
         self.assertEqual(len(json.loads(self.call('history','people','P'))),2)

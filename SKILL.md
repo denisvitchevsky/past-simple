@@ -19,4 +19,6 @@ During authorized research, [preserve permitted originals](references/retrieval.
 
 **Rendering contract.** Never hand-edit, patch or replace generated HTML with model-written markup. Update family facts and presentation inputs in the project. Change layout or behavior only in the renderer and its assets. Use `work.py html` from the private project to rebuild with saved settings, then `work.py html --check` before delivery. On mismatch, reconcile inputs and rebuild. Never infer settings or facts from generated HTML. Only change saved preferences at the user's direction. Use `--once` for temporary choices and repeat those flags when checking. Keep sharing candidates separate and run `share-check`. See [build options](docs/USAGE.md#repeatable-html-builds).
 
+After three inconclusive searches, follow the [lead assessment](references/exhaustion.md). Retire a strategy separately from exhausting a question. Keep promising routes open and preserve reopening conditions.
+
 Cite claims and relationships. Preserve uncertainty and conflicts. Verify consequential conclusions independently. Checkpoint discoveries. Stop at the agreed outcome, deadline, user stop or exhaustion of authorized routes. Update requested outputs, audit sharing candidates and report changes, gaps, next check and local paths.

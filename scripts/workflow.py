@@ -4,7 +4,7 @@ import hashlib
 import json
 from collections import Counter
 
-from research import ranked, required, reserve, settle
+from research import needs_review, ranked, required, reserve, settle
 from store import digest, encode, identifier, require, safe, stamp
 
 
@@ -138,7 +138,8 @@ def resume(j,limit,queries):
     expired=bool(run.get('deadline') and dt.datetime.fromisoformat(run['deadline'])<=dt.datetime.now(dt.timezone.utc))
     leads=j.all('leads')
     ready=ranked(j)
-    review=[x['id'] for x in leads if x.get('review_needed') or x['state']=='review' or x.get('dry',0)>=3]
+    review=[x['id'] for x in leads if needs_review(x)]
+    assess=[x['id'] for x in leads if x['state'] in ('active','ready') and x.get('dry',0)>=3]
     pending=[]
     owners={}
     for k,v in j.db.execute("SELECT key,value FROM meta WHERE key LIKE 'asset:%'"):
@@ -166,6 +167,7 @@ def resume(j,limit,queries):
                 question_count=len(questions),confirmed=confirmed,session=run,expired=expired,can_research=bool(run and confirmed and not expired),
                 intake=excerpt(intake,900),intake_truncated=len(intake)>900,
                 states=Counter(x['state'] for x in leads),active=active[:limit],
+                assess=assess[:limit],assess_count=len(assess),
                 pending=pending[:limit],pending_count=len(pending),review=review[:limit],review_count=len(review),
                 ready=len(ready),next=[dict(id=x['id'],title=excerpt(x['title']),next=excerpt(x['next']),
                 dry=x.get('dry',0)) for x in ready[:limit]],recent=recent)

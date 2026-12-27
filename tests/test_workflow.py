@@ -53,8 +53,9 @@ class Workflow(unittest.TestCase):
             self.answer('complete',t['ticket'],'-',obj=dict(request_id='end'+str(n),task_rev=t['task_rev'],
                 observations=[dict(outcome='no-match',result=str(i)) for i in range(3)]))
         self.assertEqual(self.answer('resume')['review'],['A'])
+        self.assertEqual(self.answer('resume')['assess'],['A'])
         self.assertEqual(json.loads((self.root/'QUEUE.json').read_text())['ready'],['B'])
-        self.call('review','A','-',obj='Different register')
+        test_core.Case.pivot(self)
         self.assertEqual(self.answer('next')[0]['id'],'A')
 
     def test_provider(self):

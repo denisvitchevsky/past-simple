@@ -1,6 +1,17 @@
 "use strict";
 (() => {
 const dict = {
+  nicknames:["Nicknames","Домашние имена","כינויי חיבה"],
+  retiredMethod:["Strategy set aside","Метод отложен","דרך חיפוש שהושהתה"],
+  avenues:["Search checklist","Проверка направлений поиска","בדיקת אפיקי חיפוש"],
+  reopenWhen:["Revisit when","Когда вернуться","מתי לחזור לחיפוש"],
+  names:["Names and scripts","Имена и письменности","שמות וכתיבים"],
+  geography:["Historical boundaries","Исторические границы","גבולות היסטוריים"],
+  collections:["Independent collections","Независимые фонды","אוספים עצמאיים"],
+  associates:["Relatives and witnesses","Родные и свидетели","קרובים ועדים"],
+  checkCoverage:["Coverage and gaps","Охват и пробелы","כיסוי ופערים"],
+  searched:["Searched","Проверено","נבדק"],unavailableRoute:["Unavailable","Недоступно","לא זמין"],
+  inapplicable:["Inapplicable","Неприменимо","לא רלוונטי"],promising:["Promising","Перспективно","מבטיח"],
   news:["What’s new","Что нового","מה חדש"],allNews:["All updates","Все обновления","כל העדכונים"],
   newPeople:["New relatives","Новые родственники","קרובים חדשים"],discoveries:["Discoveries","Находки","תגליות"],
   newLinks:["New relationships","Новые связи","קשרים חדשים"],newDocs:["New documents","Новые документы","מסמכים חדשים"],
@@ -1038,6 +1049,25 @@ function dashboard(){
   main.append(actions);
   heading("research",data.leads.length);
   const grid=el("div","grid");main.append(grid);
+  function checklist(plan){
+    const d=el("details","listing");
+    d.append(el("summary","",t(plan.scope==="strategy"?"retiredMethod":"avenues")));
+    if(plan.strategy)d.append(field(plan.strategy));
+    for(const [key,route] of Object.entries(plan.avenues||{})){
+      const label=t(key==="coverage"?"checkCoverage":key);
+      d.append(el("strong","",join(label,t(route.status==="unavailable"?"unavailableRoute":route.status))),
+        field(route.reason));
+      textPair(d,"nicknames",route.nicknames);
+      for(const id of route.events||[]){
+        const event=eventById.get(id);
+        if(event)d.append(field(join(t(event.outcome),get(event,"result")),"muted","small"));
+      }
+    }
+    textPair(d,"gaps",plan.gaps);
+    textPair(d,"reopenWhen",plan.reopen_when);
+    return d;
+  }
+  const eventById=byId(data.events);
   function column(k,items,title,keys=[]){
     if(!items.length)return;
     const box=el("section","tile");box.append(el("h3","",join(t(k),items.length)));
@@ -1049,6 +1079,7 @@ function dashboard(){
       for(const key of keys){
         const v=get(r,key);if(v!=="")textPair(part,key,key==="state"?t(v):v);
       }
+      if(k==="leads"&&r.assessment)part.append(checklist(r.assessment));
       if(r.sources?.length){
         const d=el("details");d.append(el("summary","",t("sources")));lazyEvidence(d,r);part.append(d);
       }

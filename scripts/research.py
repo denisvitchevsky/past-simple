@@ -23,8 +23,16 @@ def validate_sources(j, obj, mandatory=False):
         j.one('sources',s)
 
 
+def needs_review(lead):
+    return bool(lead.get('review_needed') or lead['state']=='review'
+                or (lead['state'] in ('active','ready') and lead.get('dry',0)>=3)
+                or (lead['state']=='exhausted' and not lead.get('assessment')))
+
+
 def reopen(j, lead, why):
     require(not any(t['lead']==lead['id'] and t['state']=='open' for t in j.all('tasks')), 'Settle pending work first')
+    lead.pop('assessment',None)
+    lead.pop('dependency',None)
     lead.update(state='ready',reason=why,worker='')
     j.save('leads',lead)
 
@@ -49,6 +57,8 @@ def invalidate(j,kind,i,extra=()):
             todo.append(key)
             o=records[key]
             o.update(review_needed=True,public=False)
+            if key[0]=='leads':
+                o.pop('assessment',None)
             if key[0]=='leads' and o.get('state') in ('resolved','exhausted'):
                 o.update(state='ready',worker='',reason=f'Recheck after change to {kind}:{i}')
             j.save(key[0],o)
@@ -115,11 +125,19 @@ def put(j,kind,obj,insert=False):
             require(a.get('merged_into',a['id'])!=b.get('merged_into',b['id']),'Self-relationship')
     if kind=='leads':
         obj.setdefault('state','ready')
-        require(obj['state'] in ('ready','blocked','exhausted','resolved','review'), 'Use claim/release for active leads')
+        require(obj['state']!='exhausted','Use assess with the full question checklist')
+        require(obj['state'] in ('ready','blocked','resolved','review'), 'Use claim/release for active leads')
+        require(not old or old['state']!='exhausted','Reopen the question before editing it')
+        require('assessment' not in obj or (old and obj['assessment']==old.get('assessment')),
+                'Only assess can record a strategy or question review')
+        if old and old.get('assessment') and all(obj.get(k)==old.get(k) for k in ('state','reason','next','dependency')):
+            obj['assessment']=old['assessment']
+        else:
+            obj.pop('assessment',None)
         require(not (old and old.get('state')=='active'), 'Release before editing')
         if obj['state']=='blocked':
             required(obj,'dependency')
-        if obj['state'] in ('exhausted','resolved'):
+        if obj['state']=='resolved':
             required(obj,'reason')
         require(type(obj.get('priority',0)) is int, 'Use integer priority')
         obj['dry']=(old or {}).get('dry',0)
@@ -306,14 +324,18 @@ def correct(j,i,obj):
     require(e['_rev']==obj.get('_rev'),'Stale correction. Reload the latest event and supply _rev.')
     require(obj['outcome']!='cancelled' and e['outcome']!='cancelled','Cannot replace observation with cancellation')
     e.pop('sources',None)
+    e.pop('review_needed',None)
     e.update(observation(j,obj),change_reason=obj['change_reason'],corrected=stamp())
     j.save('events',e)
     invalidate(j,'events',i)
     lead=j.one('leads',e['lead'])
     recount(j,lead)
-    if lead['state'] in ('resolved','exhausted'):
+    if lead['state'] in ('resolved','exhausted') or (lead['state']=='blocked' and lead.get('assessment')):
         reopen(j,lead,'Recheck corrected observation '+i)
     else:
+        if i in lead.get('assessment',{}).get('events',[]):
+            lead.pop('assessment')
+            lead['review_needed']=True
         j.save('leads',lead)
 
 
@@ -428,6 +450,9 @@ def audit(data):
         for k in ('birth','death'):
             if p.get(k) and not any(c['person']==i and c.get('kind')==k and c.get('date')==p[k] and c['status']!='excluded' for c in data['claims']):
                 issues.append(i+' verify uncited summary '+k)
+    for lead in data.get('leads',[]):
+        if lead['state']=='exhausted' and not lead.get('assessment'):
+            issues.append(lead['id']+' legacy exhaustion needs a question checklist')
     for a in data['archives']:
         if not a.get('years') or a.get('gaps'):
             issues.append(a['id']+' verify archive coverage')

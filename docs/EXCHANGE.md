@@ -15,7 +15,7 @@ Backup and restore check every member's SHA-256 digest, SQLite integrity and exp
 
 ## Data exchange
 
-All ordinary exports may include living people, private notes, transcriptions and references. Use the separate reviewed HTML sharing workflow for publication. Exchange files do not transfer permission to disclose imported records. Active leads require review, and imported workers cannot resume tasks from another journal. Inspect imports in an isolated project before combining data. Import never replaces a record with the same identifier.
+All ordinary exports may include living people, private notes, transcriptions and references. Use the separate reviewed HTML sharing workflow for publication. Exchange files do not transfer permission to disclose imported records. Active and exhausted leads require review after import. Assessments depend on omitted observations, so imports discard them. Use a verified backup to retain the full checklist and history. Imported workers cannot resume tasks from another journal. Inspect imports in an isolated project before combining data. Import never replaces a record with the same identifier.
 
 | Arguments | What transfers | Main limitations |
 |---|---|---|

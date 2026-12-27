@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/denisvitchevsky/past-simple/actions/workflows/tests.yml"><img alt="Past Simple checks" src="https://github.com/denisvitchevsky/past-simple/actions/workflows/tests.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.14"><img alt="Release candidate 0.1.0-rc.14" src="https://img.shields.io/badge/release-0.1.0--rc.14-a3195b"></a>
+  <a href="https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.15"><img alt="Release candidate 0.1.0-rc.15" src="https://img.shields.io/badge/release-0.1.0--rc.15-a3195b"></a>
   <a href="docs/USAGE.md"><img alt="Python 3.9 or newer" src="https://img.shields.io/badge/Python-3.9%2B-176b91"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-36742f"></a>
 </p>
@@ -36,19 +36,19 @@ Copy this into your AI agent’s chat.
 
 ```text
 Install the Past Simple skill from https://github.com/denisvitchevsky/past-simple
-Use version v0.1.0-rc.14. Review SKILL.md, install the full folder and check you can
+Use version v0.1.0-rc.15. Review SKILL.md, install the full folder and check you can
 read local files and run Python 3.9 or newer with SQLite.
 ```
 
 <details>
 <summary>Prefer to install it yourself?</summary>
 
-[Download the release ZIP](https://github.com/denisvitchevsky/past-simple/releases/download/v0.1.0-rc.14/past-simple-0.1.0-rc.14.zip), extract it, and move the `past-simple` folder into your agent’s skills directory. The [release notes](https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.14) include a SHA-256 checksum.
+[Download the release ZIP](https://github.com/denisvitchevsky/past-simple/releases/download/v0.1.0-rc.15/past-simple-0.1.0-rc.15.zip), extract it, and move the `past-simple` folder into your agent’s skills directory. The [release notes](https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.15) include a SHA-256 checksum.
 
 For **Codex**, you can also install with Git from a terminal.
 
 ```sh
-git clone --branch v0.1.0-rc.14 --depth 1 https://github.com/denisvitchevsky/past-simple.git ~/.agents/skills/past-simple
+git clone --branch v0.1.0-rc.15 --depth 1 https://github.com/denisvitchevsky/past-simple.git ~/.agents/skills/past-simple
 ```
 
 The file `~/.agents/skills/past-simple/SKILL.md` should now exist. [Setup for other agents](references/hosts.md)
@@ -111,6 +111,13 @@ The journal keeps the work between conversations. Open the same folder in a new 
 ## FAQ
 
 <details>
+<summary><strong>When does a lead become a dead end?</strong></summary>
+
+Three inconclusive searches trigger a review. The agent can retire a spelling search and try a witness’s address instead. Before closing the question as exhausted, it must [account for six avenues](references/exhaustion.md), cite what it checked and say what would reopen the search. A promising avenue keeps the question open. If access is the only obstacle, the question stays blocked.
+
+</details>
+
+<details>
 <summary><strong>Do I need persistent mode for Past Simple to remember my research?</strong></summary>
 
 No. **Persistent research** lets a supported agent keep working on an approved question for longer. **Persistent memory** comes from the local journal, which saves findings, citations and unfinished work in ordinary sessions too. The journal cannot keep an agent running or schedule a search. To pick up later, open the same project folder and ask the agent to resume.
@@ -134,7 +141,7 @@ The full workflow needs an agent with local file access and Python 3.9+ with SQL
 <details>
 <summary><strong>Can I mix languages and spellings?</strong></summary>
 
-Yes. Give names as you remember them, including original scripts and alternative spellings. The viewer menus are available in English, Russian and Hebrew.
+Yes. Give names as you remember them, including nicknames, original scripts and alternative spellings. The agent keeps possible expansions of a nickname separate from documented aliases. The viewer menus are available in English, Russian and Hebrew.
 
 </details>
 
