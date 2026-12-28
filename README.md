@@ -91,6 +91,8 @@ Long runs can use substantial AI and search resources. Check your provider limit
 
 ## Regional research
 
+Much of Past Simple’s Eastern European research guidance comes from **[ex-USSR Kinship Research](https://github.com/DenisSergeevitch/ex-ussr-kinship-research)** by **Denis Shiryaev and contributors**. Their work shaped how Past Simple finds archives, traces changing jurisdictions, examines scans and weighs evidence. If you’re researching family in the former Soviet Union, we recommend exploring their project.
+
 Past Simple can search a local catalogue of 580 archival and community leads. It includes starting points for all 15 former Soviet republics and more detailed guidance for places such as Pinsk, Kyiv and Lviv. The agent consults [regional guides](references/regions/former-ussr.md) and [Jewish genealogy resources](references/regions/jewish.md) when relevant. Catalogue entries are leads whose coverage and current access still need verification.
 
 For [digitized collections](references/scans.md), it can search existing transcriptions for spelling variants and spot gaps in numbered scans offline. Creating optional contact sheets requires Pillow.
@@ -177,7 +179,11 @@ The local viewer works offline. Research may use online archives and your AI pro
 - [Research methods](references/research.md) · [Reusing evidence](references/retrieval.md) · [Responsible archive requests](references/archive-requests.md)
 - [Skill instructions](SKILL.md) · [Journal commands](references/journal.md) · [Reproducible builds](docs/USAGE.md#repeatable-html-builds) · [How the code fits together](CONTRIBUTING.md#how-the-code-fits-together) · [Contributing](CONTRIBUTING.md#before-submitting)
 
-Created by Denis Vitchevsky · [MIT license](LICENSE)<br>
-The interview adapts [Matt Pocock’s grill-me](https://github.com/mattpocock/skills) under its [original MIT license](assets/grill-me/LICENSE).
+## Acknowledgments
 
-Regional research adapts [Denis Shiryaev’s ex-USSR Kinship Research](https://github.com/DenisSergeevitch/ex-ussr-kinship-research). See [credits and changes](assets/ex-ussr/NOTICE.md) and the [original MIT license](assets/ex-ussr/LICENSE).
+- **Denis Shiryaev and contributors** created [ex-USSR Kinship Research](https://github.com/DenisSergeevitch/ex-ussr-kinship-research). Past Simple adapts their source catalogue, historical jurisdiction data, document tools and research methods. See [what we adapted](assets/ex-ussr/NOTICE.md) and the [original MIT license](assets/ex-ussr/LICENSE).
+- **Matt Pocock** created [grill-me](https://github.com/mattpocock/skills). Past Simple adapts its interview approach to help families define a research question before searching. See the [original MIT license](assets/grill-me/LICENSE).
+
+---
+
+Created by Denis Vitchevsky · [MIT license](LICENSE)
