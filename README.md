@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/denisvitchevsky/past-simple/actions/workflows/tests.yml"><img alt="Past Simple checks" src="https://github.com/denisvitchevsky/past-simple/actions/workflows/tests.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.19"><img alt="Release candidate 0.1.0-rc.19" src="https://img.shields.io/badge/release-0.1.0--rc.19-a3195b"></a>
+  <a href="https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0"><img alt="Stable release 0.1.0" src="https://img.shields.io/badge/release-0.1.0-a3195b"></a>
   <a href="docs/USAGE.md"><img alt="Python 3.9 or newer" src="https://img.shields.io/badge/Python-3.9%2B-176b91"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-36742f"></a>
 </p>
@@ -35,7 +35,7 @@
 Copy this into your AI agent’s chat. The release ZIP includes the skill, guides and viewer. Tests and repository previews stay on GitHub.
 
 ```text
-Download https://github.com/denisvitchevsky/past-simple/releases/download/v0.1.0-rc.19/past-simple-0.1.0-rc.19.zip
+Download https://github.com/denisvitchevsky/past-simple/releases/download/v0.1.0/past-simple-0.1.0.zip
 Review SKILL.md and the scripts, install the past-simple folder and check you can
 read local files and run Python 3.9 or newer with SQLite.
 ```
@@ -43,14 +43,14 @@ read local files and run Python 3.9 or newer with SQLite.
 <details>
 <summary>Prefer to install it yourself?</summary>
 
-[Download the release ZIP](https://github.com/denisvitchevsky/past-simple/releases/download/v0.1.0-rc.19/past-simple-0.1.0-rc.19.zip), extract it, and move the `past-simple` folder into your agent’s skills directory. The [release notes](https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0-rc.19) include a SHA-256 checksum.
+[Download the release ZIP](https://github.com/denisvitchevsky/past-simple/releases/download/v0.1.0/past-simple-0.1.0.zip), extract it, and move the `past-simple` folder into your agent’s skills directory. The [release notes](https://github.com/denisvitchevsky/past-simple/releases/tag/v0.1.0) include a SHA-256 checksum.
 
 For **Claude Code**, place the extracted folder at `~/.claude/skills/past-simple/`. Open Claude Code in your private family folder and type `/past-simple`. [Claude setup and recovery](references/hosts.md#claude)
 
 For **Codex**, place the extracted folder at `~/.agents/skills/past-simple/`. To work on the skill itself, you can instead clone the full repository, including tests and previews.
 
 ```sh
-git clone --branch v0.1.0-rc.19 --depth 1 https://github.com/denisvitchevsky/past-simple.git ~/.agents/skills/past-simple
+git clone --branch v0.1.0 --depth 1 https://github.com/denisvitchevsky/past-simple.git ~/.agents/skills/past-simple
 ```
 
 Check that `SKILL.md` sits directly inside `past-simple/`. [Setup for other agents](references/hosts.md)

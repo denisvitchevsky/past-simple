@@ -4,7 +4,7 @@
 
 For a security flaw, including unintended disclosure of family data, use GitHub’s [Report a vulnerability](https://github.com/denisvitchevsky/past-simple/security/advisories/new) under **Security**. If the private form is unavailable, open a [minimal issue](https://github.com/denisvitchevsky/past-simple/issues/new/choose) requesting a private reporting channel. Give no details until a private channel is available.
 
-In a private report, include the Past Simple version or commit, operating system, Python version, impact and steps using **invented data**. For example, describe which field from a fictional private profile appeared in a sharing copy. Mention whether the file was opened, exported or shared. Reproduce on the newest release candidate when safe. Keep your original journal unchanged.
+In a private report, include the Past Simple version or commit, operating system, Python version, impact and steps using **invented data**. For example, describe which field from a fictional private profile appeared in a sharing copy. Mention whether the file was opened, exported or shared. Reproduce on the latest stable release when safe. Keep your original journal unchanged.
 
 Never attach a real journal, backup, tree, screenshot, scan, conversation, DNA results, credentials, exact search queries or private paths. A private report still leaves your device.
 
