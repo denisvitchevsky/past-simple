@@ -49,6 +49,10 @@ If an unresolved question needs staff help, follow [archive request guidance](ar
 
 ## Evaluate a conclusion
 
+Separate the creator of the document from the informant for each assertion. Record the event date, report date, firsthand or hearsay basis, direct or indirect support, legibility and relevant contrary evidence in reasoning. Identify the next independent record that could disprove the proposed link.
+
+Use origin for copies. Where separate documents repeat the same underlying account, assign the same opaque independence_group to their sources. Group only when dependence is supported. For mixed testimony isolate the relevant passages as separate source entries with exact locators. A different group or absent label cannot establish independence by itself.
+
 Grade each specific assertion independently. A date printed in a record can be documented while identification of the subject remains possible.
 
 | Status | Basis |

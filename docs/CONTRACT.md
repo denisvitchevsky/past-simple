@@ -8,7 +8,7 @@ See [local edits and deadline settlement](../references/journal.md#local-edits) 
 
 Data is a dict of arrays of objects, all string IDs unique within a type. Types are plural as below. Additional fields retained. All fields after id optional unless *.
 - people id name* aliases (array of strings) living (boolean, unknown treated as living) birth death (ISO or year summaries) photo (relative Research/ path)
-- sources id title* kind* (testimony, original, index, tree, other) locator* url path (relative Research/ path) accessed transcription translation origin (shared underlying ID)
+- sources id title* kind* (testimony, original, index, tree, other) locator* url path (relative Research/ path) accessed transcription translation origin (shared underlying ID) independence_group (optional opaque ID for a shared account)
 - claims id person* text* status* sources* (array of IDs) reasoning date place lat lon kind (birth,death,occupation,residence,context,etc) conflicts (text)
 - relations id a* b* kind* (parent,adoptive,partner,guardian,other. a is parent of b) status* sources* reasoning
 - leads id title* next* state (ready,active,blocked,exhausted,resolved,review) priority (integer higher first) dependency (text) sources (list) reason person

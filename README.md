@@ -89,6 +89,12 @@ Past Simple records which pages the agent checked and where gaps remain. If a le
 
 Long runs can use substantial AI and search resources. Check your provider limits and consider setting a deadline. [How extended investigations work](references/hosts.md#extended-investigations)
 
+## Regional research
+
+Past Simple can search a local catalogue of 580 archival and community leads. It includes starting points for all 15 former Soviet republics and more detailed guidance for places such as Pinsk, Kyiv and Lviv. The agent consults [regional guides](references/regions/former-ussr.md) and [Jewish genealogy resources](references/regions/jewish.md) when relevant. Catalogue entries are leads whose coverage and current access still need verification.
+
+For [digitized collections](references/scans.md), it can search existing transcriptions for spelling variants and spot gaps in numbered scans offline. Creating optional contact sheets requires Pillow.
+
 ## Explore the family archive
 
 Open `genealogy-journal/reference.html` in your browser. The viewer works offline. Keep the adjacent `Research` folder with it so scans and documents stay linked.
@@ -173,3 +179,5 @@ The local viewer works offline. Research may use online archives and your AI pro
 
 Created by Denis Vitchevsky · [MIT license](LICENSE)<br>
 The interview adapts [Matt Pocock’s grill-me](https://github.com/mattpocock/skills) under its [original MIT license](assets/grill-me/LICENSE).
+
+Regional research adapts [Denis Shiryaev’s ex-USSR Kinship Research](https://github.com/DenisSergeevitch/ex-ussr-kinship-research). See [credits and changes](assets/ex-ussr/NOTICE.md) and the [original MIT license](assets/ex-ussr/LICENSE).

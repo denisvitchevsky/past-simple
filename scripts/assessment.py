@@ -66,6 +66,8 @@ def collection_keys(get_source,event):
             for page in [source,*source.get('attachments',[])]:
                 if page.get('sha256'):
                     keys.add(('file',page['sha256']))
+            if source.get('independence_group'):
+                keys.add(('information',source['independence_group']))
             if not source.get('origin'):
                 keys.add(('sources',sid))
                 break

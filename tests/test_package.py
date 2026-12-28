@@ -32,6 +32,11 @@ class Package(unittest.TestCase):
                         continue
                     target = (path.parent/link.split('#')[0]).resolve()
                     self.assertTrue(target.is_relative_to(skill) and target.is_file(), (path,link))
+            for path in ('assets/ex-ussr/LICENSE','scripts/scan_montage.py','scripts/htr_search.py'):
+                self.assertTrue((skill/path).is_file())
+            result = subprocess.check_output([sys.executable, str(skill/'scripts/sources.py'),
+                'find','--place','Pinsk','--community','Jewish','--years','1905'], cwd=base, encoding='utf8')
+            self.assertIn('Routes to Roots', json.loads(result)['leads'][0]['title'])
             project = base/'private family'
             project.mkdir()
 

@@ -7,6 +7,9 @@ ROOT = Path(__file__).resolve().parents[1]
 # Explicit membership keeps private material and development files out of releases.
 FILES = """
 LICENSE SKILL.md agents/openai.yaml
+assets/ex-ussr/jurisdictions.tsv assets/ex-ussr/LICENSE assets/ex-ussr/catalogue.json assets/ex-ussr/NOTICE.md
+references/regions/former-ussr.md references/regions/jewish.md references/scans.md
+scripts/sources.py scripts/scan_montage.py scripts/htr_search.py
 assets/viewer.js assets/viewer.css assets/grill-me/LICENSE assets/grill-me/interview.md
 docs/CONTRACT.md docs/EXCHANGE.md docs/PRIVACY.md docs/USAGE.md
 references/archive-requests.md references/exhaustion.md references/hosts.md

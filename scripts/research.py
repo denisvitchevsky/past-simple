@@ -3,7 +3,7 @@ from collections import defaultdict, deque
 import re
 import sys
 import json
-from store import digest, references, require, safe, stamp, uid
+from store import identifier, digest, references, require, safe, stamp, uid
 
 STATUS = 'documented established probable possible testimony disputed excluded'.split()
 GAPS = {'missing','inaccessible','unreadable'}
@@ -102,6 +102,8 @@ def put(j,kind,obj,insert=False):
             obj['sha256']=current
     require(not obj.get('sha256') or obj.get('photo') or obj.get('path'),'Digest without an attachment')
     if kind=='sources':
+        if 'independence_group' in obj:
+            identifier(obj['independence_group'])
         from media import register
         register(j,obj)
     if kind=='claims' and obj.get('family_relation'):
@@ -406,14 +408,24 @@ def audit(data):
         if not o.get('sources') or any(s not in sources for s in o['sources']):
             issues.append(o['id']+' missing citation')
         roots=set()
+        groups=set()
         for sid in o.get('sources',[]):
             chain=set()
-            while sources.get(sid,{}).get('origin'):
+            shared=set()
+            while sid in sources:
+                group=sources[sid].get('independence_group')
+                if group:
+                    shared.add(group)
+                if not sources[sid].get('origin'):
+                    break
                 if sid in chain:
                     issues.append(o['id']+' cyclic source origin')
                     break
                 chain.add(sid)
                 sid=sources[sid]['origin']
+            if groups & shared:
+                issues.append(o['id']+' shared information group')
+            groups.update(shared)
             roots.add(sid)
         if len(roots)<len(o.get('sources',[])):
             issues.append(o['id']+' shared source origin')

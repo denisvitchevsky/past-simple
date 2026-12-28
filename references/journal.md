@@ -24,6 +24,8 @@ html
 next
 ```
 
+After launch, follow the [research card](resume.md) for local checks and source selection.
+
 The three modes are guided, independent and persistent. A start can have an offset-aware ISO deadline via --deadline and a plain text research question via --focus FILE. A persistent setting records intent. It cannot change the host runtime.
 
 ## Local edits
@@ -44,7 +46,7 @@ The following input illustrates a new project. Use it only as a structural examp
 }
 ```
 
-Group new records into one insert-only `load FILE`. Use `put TYPE FILE` for an array of complete objects of one type. Fetch and preserve fields during updates. Include a change_reason when changing people, sources, claims or relations. Use original IDs in a depends list, for example `["claims:C1","events:E1"]`, to support re-evaluation. For parent links set a to the parent and b to the child. Give sources and reasoning for each link. For derivative sources set origin to the shared original ID.
+Group new records into one insert-only `load FILE`. Use `put TYPE FILE` for an array of complete objects of one type. Fetch and preserve fields during updates. Include a change_reason when changing people, sources, claims or relations. Use original IDs in a depends list, for example `["claims:C1","events:E1"]`, to support re-evaluation. For parent links set a to the parent and b to the child. Give sources and reasoning for each link. For derivative sources set origin to the shared original ID. For distinct records repeating one account use the same independence_group such as G1. See [evidence assessment](research.md#evaluate-a-conclusion).
 
 ## Batch a lookup
 

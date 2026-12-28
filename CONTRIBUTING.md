@@ -40,3 +40,7 @@ python3 tools/package_skill.py ../past-simple.zip
 ```
 
 Check the extracted ZIP in isolation and verify the published checksum. Update the badge, installation links and Git tag together. Put release notes on GitHub. Publish only with maintainer authorization.
+
+## Regional research
+
+Run the [offline research exercise](tests/cases/README.md) for reasoning changes. For source updates, review the pinned [upstream revision](assets/ex-ussr/NOTICE.md) and license, diff notes, links and classifications, remap every numbered route in scripts/sources.py and update the snapshot tag and digest. Keep previous tags distinct. Rebuild with python3 tools/import_catalogue.py PATH_TO_REVIEWED_CHECKOUT. Check resulting routes against expected titles. Never fetch updates at runtime. Test optional image creation with Pillow in an isolated environment.
