@@ -2,8 +2,8 @@
 
 <p align="center">
   <strong>A genealogy skill for AI agents</strong><br>
-  Build a private family tree, follow the evidence behind each connection,<br>
-  and pick up the search where you left off.
+  Start a family tree or pick up one you already have.<br>
+  Check a relationship, trace a move, or explore one branch at a time.
 </p>
 
 <p align="center">
@@ -61,13 +61,29 @@ Check that `SKILL.md` sits directly inside `past-simple/`. [Setup for other agen
 
 Open a new session in an empty, private folder outside Git and synced drives. Your agent may send files to its provider. [Review privacy options](docs/PRIVACY.md) before sharing personal records.
 
-Start with whatever you remember, in any language. A name and a place are enough.
+Tell your agent what you want to find out, in any language. Pick one example below and adapt it, or just describe your project in your own words.
 
-```text
-Use past-simple to find out who my grandmother’s parents were.
-She went by Lena, possibly Helena, and lived near Bristol around 1910.
-Ask me what I remember and show me a draft tree before searching.
-```
+**I’m starting from scratch**
+
+> Use Past Simple to help me start a family tree. I only know a few names and where my grandparents lived. Ask me what I remember.
+
+**I already have a tree on a genealogy site**
+
+> I have a tree on MyHeritage. Use Past Simple to continue my research. Help me bring over a copy and check which relationships on my dad’s side have sources.
+
+If your site offers a family tree export, look for a GEDCOM file (`.ged`). Past Simple can [import supported records](docs/EXCHANGE.md#gedcom-scope) from a copy. Keep the original. You can also start with a screenshot of just the branch you’re interested in.
+
+**I want to focus on one person**
+
+> Use Past Simple to trace my grandmother’s life before she moved to Canada. I’m interested in where she lived and worked. Leave the rest of the tree alone for now.
+
+**I want to check a family story**
+
+> Use Past Simple to find out whether the man we called Uncle Joe was my grandfather’s brother or a close family friend.
+
+**I have documents to sort through**
+
+> Use Past Simple to compare these two marriage records. Could they be for the same couple? Work only from the files I provide.
 
 The agent asks up to three short rounds of questions by default. Review the draft, correct anything it misunderstood, then say **Start research** when you’re ready. You can also **Keep adding details** or **Save for later**.
 
@@ -110,7 +126,7 @@ Open `genealogy-journal/reference.html` in your browser. The viewer works offlin
 
 The journal keeps the work between conversations. Open the same folder in a new session and try a follow-up like this.
 
-> Resume the search for May. Which registers did we already check? What evidence would rule her out as Lena’s sister?
+> Use Past Simple to pick up where we left off. What did we find last time, what have we already checked, and what should we try next?
 
 ## Privacy and limits
 
