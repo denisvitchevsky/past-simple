@@ -69,7 +69,7 @@ Tell your agent what you want to find out, in any language. Pick one example bel
 
 **I already have a tree on a genealogy site**
 
-> I have a tree on MyHeritage. Use Past Simple to continue my research. Help me bring over a copy and check which relationships on my dad’s side have sources.
+> I have a family tree on a genealogy site. Help me bring a copy into Past Simple and check which relationships on my dad’s side have sources.
 
 If your site offers a family tree export, look for a GEDCOM file (`.ged`). Past Simple can [import supported records](docs/EXCHANGE.md#gedcom-scope) from a copy. Keep the original. You can also start with a screenshot of just the branch you’re interested in.
 
